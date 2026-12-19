@@ -1,4 +1,5 @@
 // Shopify Admin API: OAuth (authorization code grant), orders, billing, webhook checks.
+import { createHmac } from 'node:crypto';
 import { hmacHex, hmacB64, safeEqual, toCents } from './util.js';
 import { PLAN_NAMES } from './pricing.js';
 
@@ -57,6 +58,48 @@ async function tokenRequest(shop, body, what) {
 
 export const exchangeCode = (cfg, shop, code) =>
   tokenRequest(shop, { client_id: cfg.shopify.apiKey, client_secret: cfg.shopify.apiSecret, code, expiring: 1 }, 'token exchange');
+
+// Embedded apps: App Bridge gives the page a short-lived ID token (a JWT signed with the app secret).
+// Returns the store it was issued for, or null if the token is not valid for this app.
+const JWS_RE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+export function verifyIdToken(cfg, token, now = Date.now()) {
+  if (typeof token !== 'string' || !JWS_RE.test(token) || !cfg.shopify.apiSecret) return null;
+  const [h, p, sig] = token.split('.');
+  let header, claims;
+  try { header = JSON.parse(Buffer.from(h, 'base64url')); claims = JSON.parse(Buffer.from(p, 'base64url')); } catch { return null; }
+  if (header.alg !== 'HS256') return null;
+  const want = createHmac('sha256', cfg.shopify.apiSecret).update(`${h}.${p}`).digest('base64url');
+  if (!safeEqual(want, sig)) return null;
+  const t = Math.floor(now / 1000), leeway = 10;
+  if (!(claims.exp > t - leeway) || !(claims.nbf <= t + leeway)) return null;
+  const aud = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+  if (!aud.includes(cfg.shopify.apiKey)) return null;
+  let dest;
+  try { dest = new URL(claims.dest); } catch { return null; }
+  if (dest.protocol !== 'https:' || claims.dest !== dest.origin || claims.iss !== `${dest.origin}/admin`) return null;
+  return isValidShop(dest.hostname) ? dest.hostname : null;
+}
+
+// Token exchange: swap the ID token for an expiring offline access token (no redirect needed).
+// A 400 means the ID token went stale; the caller fetches a fresh one and tries again.
+export const exchangeIdToken = (cfg, shop, idToken) =>
+  tokenRequest(shop, { client_id: cfg.shopify.apiKey, client_secret: cfg.shopify.apiSecret, grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange',
+    subject_token: idToken, subject_token_type: 'urn:ietf:params:oauth:token-type:id_token',
+    requested_token_type: 'urn:shopify:params:oauth:token-type:offline-access-token', expiring: 1 }, 'token exchange');
+
+// The app's page inside the Shopify admin, e.g. after the seller approves a charge.
+export function adminAppUrl(cfg, shop, host) {
+  try {
+    const h = Buffer.from(String(host || ''), 'base64').toString('utf8');
+    if (/^admin\.shopify\.com\/store\/[a-z0-9][a-z0-9-]*$/.test(h)) return `https://${h}/apps/${cfg.shopify.apiKey}`;
+  } catch { /* fall through */ }
+  return `https://admin.shopify.com/store/${shop.replace(/\.myshopify\.com$/, '')}/apps/${cfg.shopify.apiKey}`;
+}
+
+export async function isDevStore(cfg, shop, token) {
+  const d = await graphql(cfg, shop, token, '{ shop { plan { partnerDevelopment } } }');
+  return !!d.shop?.plan?.partnerDevelopment;
+}
 
 export const refreshAccessToken = (cfg, shop, refreshToken) =>
   tokenRequest(shop, { client_id: cfg.shopify.apiKey, client_secret: cfg.shopify.apiSecret, grant_type: 'refresh_token', refresh_token: refreshToken }, 'token refresh');
@@ -123,7 +166,7 @@ export async function shopInfo(cfg, shop, token) {
 
 // plan: founding | referral | standard. trialDays: the free days left (a new store gets the full trial;
 // a store switching plans gets only what is left of its trial).
-export async function createSubscription(cfg, shop, token, { price, plan = 'standard', founding, trialDays = cfg.billing.trialDays }) {
+export async function createSubscription(cfg, shop, token, { price, plan = 'standard', founding, trialDays = cfg.billing.trialDays, returnUrl = `${cfg.appUrl}/billing/callback`, test = cfg.billing.test }) {
   if (founding && plan === 'standard') plan = 'founding';
   const d = await graphql(cfg, shop, token, `mutation Sub($name: String!, $returnUrl: URL!, $test: Boolean, $trialDays: Int, $lineItems: [AppSubscriptionLineItemInput!]!) {
     appSubscriptionCreate(name: $name, returnUrl: $returnUrl, test: $test, trialDays: $trialDays, lineItems: $lineItems) {
@@ -133,8 +176,8 @@ export async function createSubscription(cfg, shop, token, { price, plan = 'stan
     }
   }`, {
     name: PLAN_NAMES[plan] || PLAN_NAMES.standard,
-    returnUrl: `${cfg.appUrl}/billing/callback`,
-    test: cfg.billing.test,
+    returnUrl,
+    test,
     trialDays: Math.max(0, Math.round(trialDays)),
     lineItems: [{ plan: { appRecurringPricingDetails: { price: { amount: price, currencyCode: 'USD' }, interval: 'EVERY_30_DAYS' } } }],
   });

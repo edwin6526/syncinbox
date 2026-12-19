@@ -37,7 +37,7 @@ npm test
 2. **Intuit Developer 帳號**（免費）：在 developer.intuit.com 建一個 app，拿到 Client ID 和 Secret，先用 sandbox 公司測試。Redirect URI 填 `https://你的網址/qb/callback`。
 3. **部署這個程式到有 https 的主機**：Render、Railway、Fly.io 都可以。Netlify 只能放靜態網頁，跑不了這個伺服器。主機要有可以寫入的硬碟來放 `data/` 資料夾。
 4. 把 `.env.example` 複製成 `.env`，填好所有欄位，然後執行 `npm start`。
-5. 把 `shopify.app.toml.example` 改成你的網址，用 Shopify CLI 設定 app，或在 Partner 後台手動填入一樣的網址和 webhook。
+5. `shopify.app.toml` 已填好正式網址（嵌入 Shopify 後台、Shopify 代管安裝、webhooks）。在 `app/` 資料夾執行 `shopify app deploy` 就會送到 Shopify。
 6. 到 `https://你的網址/` 輸入開發商店的網址並安裝，然後在 Settings 連接 QuickBooks sandbox。
 
 ## 實際接上前要先確認的事

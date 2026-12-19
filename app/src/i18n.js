@@ -143,6 +143,9 @@ const STRINGS = {
   'Event': ['事件', 'イベント', '이벤트', '事件'],
   'No events yet.': ['還沒有任何紀錄。', 'まだ記録はありません。', '아직 기록이 없습니다.', '还没有任何记录。'],
   'Back to inbox': ['回到收件匣', '受信トレイに戻る', '받은편지함으로', '回到收件箱'],
+  'Loading…': ['載入中…', '読み込み中…', '불러오는 중…', '加载中…'],
+  'Opening Shopify to approve the charge…': ['正在開啟 Shopify 確認收費…', 'Shopify で料金を承認する画面を開いています…', '요금 승인을 위해 Shopify를 여는 중…', '正在打开 Shopify 确认收费…'],
+  'Continue': ['繼續', '続ける', '계속', '继续'],
   // event names (stored as short codes)
   'detected': ['發現異常', '検出', '감지됨', '发现异常'],
   'reopened': ['重新開啟', '再オープン', '다시 열림', '重新打开'],

@@ -49,16 +49,33 @@ function mergeCookies(res, headers) {
   return { ...headers, 'Set-Cookie': [].concat(before, headers['Set-Cookie']) };
 }
 
+// Pages may be framed only by the Shopify admin of the store they belong to (res.embedShop).
+export function csp(res) {
+  const frame = res.embedShop ? `https://${res.embedShop} https://admin.shopify.com` : "'none'";
+  return "default-src 'self'; script-src 'self' https://cdn.shopify.com; connect-src 'self' https://*.shopify.com https://*.shopifycloud.com; "
+    + "style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.shopify.com; "
+    + `form-action 'self' https://*.myshopify.com https://appcenter.intuit.com https://admin.shopify.com; frame-ancestors ${frame}`;
+}
+
 export function send(res, status, body, headers = {}) {
   headers = mergeCookies(res, headers);
   res.writeHead(status, {
     'Content-Type': 'text/html; charset=utf-8',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'same-origin',
-    'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'self' https://*.myshopify.com https://appcenter.intuit.com https://admin.shopify.com; frame-ancestors 'none'",
+    'Content-Security-Policy': csp(res),
     ...headers,
   });
   res.end(body);
 }
 
-export const redirect = (res, location, headers = {}) => { res.writeHead(302, { Location: location, ...mergeCookies(res, headers) }); res.end(); };
+// Inside the Shopify admin, a redirect to one of our own pages keeps ?host=&shop= (res.embedQuery)
+// so App Bridge can start on the next page.
+export function withEmbed(res, location) {
+  if (!res.embedQuery || !location.startsWith('/') || location.startsWith('//')) return location;
+  const u = new URL(location, 'http://x');
+  for (const [k, v] of new URLSearchParams(res.embedQuery)) if (!u.searchParams.has(k)) u.searchParams.set(k, v);
+  return u.pathname + u.search + u.hash;
+}
+
+export const redirect = (res, location, headers = {}) => { res.writeHead(302, { Location: withEmbed(res, location), ...mergeCookies(res, headers) }); res.end(); };

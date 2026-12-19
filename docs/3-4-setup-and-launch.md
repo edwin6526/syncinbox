@@ -61,7 +61,7 @@ B 如果已經在付 US$29，系統會寄 email 通知他，他在設定頁按�
 | 隱私 webhook：customers/data_request、customers/redact、shop/redact | 三個都填 `你的APP網址/webhooks` |
 | Distribution（發布方式） | Public（Shopify App Store） |
 
-   如果你用 Shopify CLI，`app/shopify.app.toml.example` 已經寫好這些值，把網址換掉就能用。
+   如果你用 Shopify CLI，`app/shopify.app.toml` 已經寫好這些值，在 `app/` 執行 `shopify app deploy` 即可。
 4. 拿到 **Client ID** 和 **Client secret**，填到 Render 的 `SHOPIFY_API_KEY`、`SHOPIFY_API_SECRET`。
 5. **Protected customer data（顧客資料存取）**：如果後台要你填，說明「SyncInbox 只讀取訂單編號、金額、稅額和折扣，不讀取也不儲存顧客姓名、地址、email」。
 

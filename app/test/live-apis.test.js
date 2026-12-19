@@ -112,7 +112,7 @@ test('Shopify opening the app with ?shop= starts the install for that store', as
   const base = `http://127.0.0.1:${app.server.address().port}`;
   try {
     const go = (p, headers = {}) => realFetch(base + p, { redirect: 'manual', headers });
-    for (const p of ['/?shop=new-store.myshopify.com', '/app?shop=new-store.myshopify.com&hmac=x&host=y']) {
+    for (const p of ['/?shop=new-store.myshopify.com', '/app?shop=new-store.myshopify.com&hmac=x']) {
       const r = await go(p);
       assert.equal(r.status, 302, p);
       assert.equal(r.headers.get('location'), '/auth?shop=new-store.myshopify.com', p);

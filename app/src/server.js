@@ -20,6 +20,7 @@ import { parseCsv } from './util.js';
 import { sendEmail, referrerEmail } from './email.js';
 
 const LANG_MENU_JS = readFileSync(new URL('../public/lang-menu.js', import.meta.url));
+const EMBED_JS = readFileSync(new URL('../public/embed.js', import.meta.url));
 
 const DEMO_SHOP = 'demo-store.myshopify.com';
 
@@ -29,23 +30,44 @@ export function createApp(cfg = defaultConfig) {
   const ctx = { cfg, repo, adapters };
   const secure = cfg.appUrl.startsWith('https://');
 
-  const session = (req) => unsign(cfg.sessionSecret, parseCookies(req).si_session);
+  // Inside the Shopify admin the signed-in store comes from App Bridge's ID token; elsewhere from our cookie.
+  const session = (req) => (req.embedded ? req.idShop : unsign(cfg.sessionSecret, parseCookies(req).si_session));
   const setSession = (shop) => cookie('si_session', sign(cfg.sessionSecret, shop), { maxAge: 60 * 60 * 24 * 30, secure });
   // A flash message is an English key + vars; it is translated when the next page is shown.
   const flashCookie = (kind, msg) => cookie('si_flash', JSON.stringify({ kind, ...(typeof msg === 'string' ? { key: msg } : msg) }), { maxAge: 60, secure });
-  const readFlash = (req) => { try { return JSON.parse(parseCookies(req).si_flash || 'null'); } catch { return null; } };
+  // In the admin's iframe cookies may be blocked, so the message rides along in the address, signed and short-lived.
+  const flashParam = (kind, msg) => sign(cfg.sessionSecret, Buffer.from(JSON.stringify({ kind, at: Date.now(), ...(typeof msg === 'string' ? { key: msg } : msg) })).toString('base64url'));
+  const readFlash = (req) => {
+    const q = new URL(req.url, cfg.appUrl).searchParams.get('flash');
+    if (q) {
+      try {
+        const f = JSON.parse(Buffer.from(unsign(cfg.sessionSecret, q) || '', 'base64url').toString() || 'null');
+        return f && Date.now() - f.at < 120_000 ? f : null;
+      } catch { return null; }
+    }
+    try { return JSON.parse(parseCookies(req).si_flash || 'null'); } catch { return null; }
+  };
   const page = (req, res, title, body, opts = {}, status = 200) => {
     const flash = readFlash(req);
-    send(res, status, V.layout(title, body, { mock: cfg.mock, flash, lang: req.lang, url: req.url, ...opts }), flash ? { 'Set-Cookie': cookie('si_flash', '', { maxAge: 0 }) } : {});
+    const cookieFlash = flash && !new URL(req.url, cfg.appUrl).searchParams.get('flash');
+    send(res, status, V.layout(title, body, { mock: cfg.mock, flash, lang: req.lang, url: req.url, embedKey: req.embedded ? cfg.shopify.apiKey : '', ...opts }),
+      cookieFlash ? { 'Set-Cookie': cookie('si_flash', '', { maxAge: 0 }) } : {});
   };
   // msg: an English key, { key, vars }, or { text } for text that came from elsewhere.
-  const back = (res, kind, msg, to = '/app') => redirect(res, to, { 'Set-Cookie': flashCookie(kind, msg) });
+  const back = (res, kind, msg, to = '/app') => {
+    if (!res.embedQuery) return redirect(res, to, { 'Set-Cookie': flashCookie(kind, msg) });
+    const u = new URL(to, 'http://x'); u.searchParams.set('flash', flashParam(kind, msg));
+    redirect(res, u.pathname + u.search);
+  };
   const errPage = (req, res, title, text, status, opts = {}) => page(req, res, title === 'Not found' ? 'Not found' : 'Error', V.errorPage(title, text, req.lang), opts, status);
 
   // Language: ?lang=… (also zh-TW / zh-CN) → cookie → the browser's Accept-Language → English.
   function pickLang(req, url) {
     const q = normLang(url.searchParams.get('lang'));
     if (q) { req.langChosen = true; return q; }
+    // The Shopify admin passes the seller's admin language as ?locale=…
+    const loc = normLang(url.searchParams.get('locale'));
+    if (loc) { req.langFromAdmin = true; return loc; }
     return normLang(parseCookies(req).si_lang) || fromAcceptLanguage(req.headers['accept-language']) || 'en';
   }
 
@@ -70,9 +92,56 @@ export function createApp(cfg = defaultConfig) {
     return shopify.isValidShop(v) ? v : null;
   };
 
-  async function requireShop(req, res) {
+  // Embedded page opened without a valid ID token: a GET gets a tiny page that asks App Bridge for one and reloads;
+  // a POST is answered the way App Bridge expects, so it retries with a fresh token.
+  function needToken(req, res) {
+    const url = new URL(req.url, cfg.appUrl);
+    const shop = res.embedShop;
+    if (req.method !== 'GET') { res.writeHead(401, { 'X-Shopify-Retry-Invalid-Session-Request': '1' }); return res.end(); }
+    if (!shop || url.searchParams.get('bounced')) return errPage(req, res, 'Sign-in failed', 'Please open SyncInbox again from your Shopify admin.', 401);
+    send(res, 200, V.bouncePage(cfg.shopify.apiKey, shopify.adminAppUrl(cfg, shop, url.searchParams.get('host')), req.lang));
+  }
+
+  // Save a store's Shopify token (from the install redirect or from an ID-token exchange).
+  async function saveInstall(shop, tok, lang) {
+    const info = await shopify.shopInfo(cfg, shop, tok.access_token).catch((e) => { console.error('[shopInfo]', e.message); return {}; });
+    const existing = repo.getShop(shop);
+    repo.upsertShop(shop, {
+      access_token: tok.access_token, shop_refresh_token: tok.refresh_token, shop_expires_at: tok.expires_at, shop_refresh_expires_at: tok.refresh_expires_at,
+      scope: tok.scope, status: 'active', lang,
+      alert_email: existing?.alert_email || info.email || null,
+    });
+    repo.log(shop, '-', 'installed', 'App installed');
+    return existing;
+  }
+
+  // Shopify installed the app (managed install) before the first page: trade the ID token for an access token.
+  async function installFromIdToken(req, res) {
+    let tok;
+    try { tok = await shopify.exchangeIdToken(cfg, req.idShop, req.idToken); } catch (err) {
+      if (!(err instanceof shopify.ShopifyAuthError)) throw err;
+      console.error(`[token exchange ${req.idShop}]`, err.message);
+      req.idShop = null; // stale token: get a fresh one
+      needToken(req, res); return null;
+    }
+    await saveInstall(req.idShop, tok, req.lang);
+    return repo.getShop(req.idShop);
+  }
+
+  async function requireShop(req, res, { billing = true } = {}) {
     let shop;
-    if (cfg.mock) { await ensureDemoShop(); shop = repo.getShop(DEMO_SHOP); } else {
+    if (cfg.mock) { await ensureDemoShop(); shop = repo.getShop(DEMO_SHOP); } else if (req.embedded) {
+      if (!req.idShop) { needToken(req, res); return null; }
+      shop = repo.getShop(req.idShop);
+      if (!shop || shop.status !== 'active' || !shop.shop_refresh_token) { shop = await installFromIdToken(req, res); if (!shop) return null; }
+      // The seller approved (or declined) a charge in the admin, which sends them back here rather than to /billing/callback.
+      if (billing && cfg.billing.required && (shop.billing_status !== 'active' || shop.pending_plan)) {
+        shop = await settleBilling(shop);
+        if (shop.billing_status !== 'active') { redirect(res, '/billing/start'); return null; }
+      }
+      // No ?lang= or ?locale=: keep the language saved for this store.
+      if (!req.langChosen && !req.langFromAdmin && shop.lang) req.lang = shop.lang;
+    } else {
       const name = session(req);
       shop = name && repo.getShop(name);
       // Shopify opens the app with ?shop=…: (re)install for that store if it isn't the signed-in one.
@@ -93,8 +162,9 @@ export function createApp(cfg = defaultConfig) {
   const on = (method, pattern, fn) => routes.push({ method, re: new RegExp('^' + pattern.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'), fn });
 
   // ---- install & auth ----
-  on('GET', '/', async (req, res) => {
+  on('GET', '/', async (req, res, url) => {
     if (cfg.mock) return redirect(res, '/app');
+    if (req.embedded) return redirect(res, '/app' + url.search);
     const wanted = shopFromQuery(req);
     if (wanted && session(req) !== wanted) return redirect(res, `/auth?shop=${encodeURIComponent(wanted)}`);
     if (session(req) && repo.getShop(session(req))?.status === 'active') return redirect(res, '/app');
@@ -115,20 +185,19 @@ export function createApp(cfg = defaultConfig) {
       return errPage(req, res, 'Install failed', 'The request could not be verified. Please start the install again from Shopify.', 400);
     }
     const tok = await shopify.exchangeCode(cfg, shop, p.get('code'));
-    const info = await shopify.shopInfo(cfg, shop, tok.access_token).catch((e) => { console.error('[shopInfo]', e.message); return {}; });
-    const existing = repo.getShop(shop);
-    repo.upsertShop(shop, {
-      access_token: tok.access_token, shop_refresh_token: tok.refresh_token, shop_expires_at: tok.expires_at, shop_refresh_expires_at: tok.refresh_expires_at,
-      scope: tok.scope, status: 'active', lang: req.lang,
-      alert_email: existing?.alert_email || info.email || null,
-    });
-    repo.log(shop, '-', 'installed', 'App installed');
+    const existing = await saveInstall(shop, tok, req.lang);
     redirect(res, cfg.billing.required && existing?.billing_status !== 'active' ? '/billing/start' : '/app', { 'Set-Cookie': [setSession(shop), cookie('si_state', '', { maxAge: 0 })] });
   });
 
   // ---- billing (Shopify collects the subscription) ----
   const priceOf = (plan) => ({ founding: cfg.billing.foundingPrice, referral: cfg.billing.referralPrice, referrer: cfg.billing.referrerPrice, standard: cfg.billing.price }[plan] ?? cfg.billing.price);
-  const billingShop = (req) => { const name = session(req); return name ? repo.getShop(name) : null; };
+  // Billing pages: the signed-in store, without the "must be paid up" check. Responds itself and returns null otherwise.
+  const billingShop = async (req, res) => {
+    if (req.embedded) return requireShop(req, res, { billing: false });
+    const name = session(req), shop = name && repo.getShop(name);
+    if (!shop) redirect(res, '/');
+    return shop || null;
+  };
   // Free days left: a new store gets the full trial; a store that switches plans keeps only what is left.
   const trialLeft = (shop) => {
     if (!shop.billing_started_at) return cfg.billing.trialDays;
@@ -141,41 +210,24 @@ export function createApp(cfg = defaultConfig) {
     console.error(`[reauthorize ${shop.shop}]`, err.message);
     redirect(res, `/auth?shop=${encodeURIComponent(shop.shop)}`);
   };
-  async function subscribe(res, shop, plan) {
+  async function subscribe(req, res, shop, plan) {
     let r;
     try {
-      r = await shopify.createSubscription(cfg, shop.shop, await adapters.shopToken(shop), { price: plan.price, plan: plan.plan, trialDays: trialLeft(shop) });
+      const token = await adapters.shopToken(shop);
+      // Development stores can only approve test charges.
+      const test = cfg.billing.test || await shopify.isDevStore(cfg, shop.shop, token).catch(() => false);
+      const returnUrl = req.embedded ? shopify.adminAppUrl(cfg, shop.shop, new URL(req.url, cfg.appUrl).searchParams.get('host')) : undefined;
+      r = await shopify.createSubscription(cfg, shop.shop, token, { price: plan.price, plan: plan.plan, trialDays: trialLeft(shop), test, ...(returnUrl ? { returnUrl } : {}) });
     } catch (err) { return reauthorize(res, shop, err); }
     repo.updateShop(shop.shop, { subscription_id: r.appSubscription?.id || shop.subscription_id || null, pending_plan: plan.plan, pending_referred_by: plan.referredBy,
       ...(shop.billing_status === 'active' ? {} : { billing_status: 'pending' }) });
+    // The approval page can't open inside the admin's frame: send the whole tab there.
+    if (req.embedded) return send(res, 200, V.topGoPage(cfg.shopify.apiKey, r.confirmationUrl, req.lang));
     redirect(res, r.confirmationUrl);
   }
 
-  on('GET', '/billing/start', async (req, res) => {
-    const shop = billingShop(req);
-    if (!shop) return redirect(res, '/');
-    const plan = decidePlan(repo, cfg, shop);
-    page(req, res, 'Billing', V.billingPage(plan, { lang: req.lang, trialDays: trialLeft(shop), referralPrice: cfg.billing.referralPrice,
-      standardPrice: cfg.billing.price, codeAllowed: plan.plan === 'standard' || plan.plan === 'referrer' }));
-  });
-
-  on('POST', '/billing/start', async (req, res) => {
-    const shop = billingShop(req);
-    if (!shop) return redirect(res, '/');
-    const code = (new URLSearchParams((await readBody(req)).toString()).get('code') || '').trim();
-    if (code) {
-      const problem = codeProblem(repo, code, { shop: shop.shop, email: shop.alert_email });
-      if (problem) return back(res, 'err', problem, '/billing/start');
-    }
-    await subscribe(res, shop, decidePlan(repo, cfg, shop, { code }));
-  });
-
-  on('GET', '/billing/callback', async (req, res) => {
-    const shop = billingShop(req);
-    if (!shop) return redirect(res, '/');
-    let sub;
-    try { sub = await shopify.activeSubscription(cfg, shop.shop, await adapters.shopToken(shop)); } catch (err) { return reauthorize(res, shop, err); }
-    if (!sub) return page(req, res, 'Billing', V.errorPage('Subscription not active', 'The subscription was not approved. You can try again any time.', req.lang));
+  // Record the subscription Shopify reports. Returns the updated store and, if the price changed, the old plan.
+  async function applySubscription(shop, sub) {
     const plan = shop.pending_plan || shop.plan || 'standard';
     const switching = shop.billing_status === 'active' && shop.plan && shop.plan !== plan;
     repo.updateShop(shop.shop, { billing_status: 'active', subscription_id: sub.id, plan, plan_price: priceOf(plan),
@@ -184,7 +236,42 @@ export function createApp(cfg = defaultConfig) {
     repo.ensureShopCode(shop.shop);
     const usedCode = shop.pending_referred_by || shop.referred_by;
     if (usedCode && !shop.billing_started_at) await notifyReferrer(usedCode, shop.shop);
-    if (switching) { repo.log(shop.shop, '-', 'plan-changed', `${shop.plan} → ${plan}`); return back(res, 'ok', { key: 'Your price is now US${price}/month.', vars: { price: priceOf(plan) } }, '/app/settings'); }
+    if (switching) repo.log(shop.shop, '-', 'plan-changed', `${shop.plan} → ${plan}`);
+    return { shop: repo.getShop(shop.shop), switching, plan };
+  }
+
+  // Embedded: after the approval page, check what Shopify has. A declined change keeps the current plan.
+  async function settleBilling(shop) {
+    const sub = await shopify.activeSubscription(cfg, shop.shop, await adapters.shopToken(shop));
+    if (sub && (shop.billing_status !== 'active' || sub.id === shop.subscription_id)) return (await applySubscription(shop, sub)).shop;
+    if (shop.pending_plan) repo.updateShop(shop.shop, { pending_plan: null, pending_referred_by: null, ...(sub ? { subscription_id: sub.id } : {}) });
+    return repo.getShop(shop.shop);
+  }
+
+  on('GET', '/billing/start', async (req, res) => {
+    const shop = await billingShop(req, res); if (!shop) return;
+    const plan = decidePlan(repo, cfg, shop);
+    page(req, res, 'Billing', V.billingPage(plan, { lang: req.lang, trialDays: trialLeft(shop), referralPrice: cfg.billing.referralPrice,
+      standardPrice: cfg.billing.price, codeAllowed: plan.plan === 'standard' || plan.plan === 'referrer' }));
+  });
+
+  on('POST', '/billing/start', async (req, res) => {
+    const shop = await billingShop(req, res); if (!shop) return;
+    const code = (new URLSearchParams((await readBody(req)).toString()).get('code') || '').trim();
+    if (code) {
+      const problem = codeProblem(repo, code, { shop: shop.shop, email: shop.alert_email });
+      if (problem) return back(res, 'err', problem, '/billing/start');
+    }
+    await subscribe(req, res, shop, decidePlan(repo, cfg, shop, { code }));
+  });
+
+  on('GET', '/billing/callback', async (req, res) => {
+    const shop = await billingShop(req, res); if (!shop) return;
+    let sub;
+    try { sub = await shopify.activeSubscription(cfg, shop.shop, await adapters.shopToken(shop)); } catch (err) { return reauthorize(res, shop, err); }
+    if (!sub) return page(req, res, 'Billing', V.errorPage('Subscription not active', 'The subscription was not approved. You can try again any time.', req.lang));
+    const { switching, plan } = await applySubscription(shop, sub);
+    if (switching) return back(res, 'ok', { key: 'Your price is now US${price}/month.', vars: { price: priceOf(plan) } }, '/app/settings');
     back(res, 'ok', 'Subscription active. Next: connect QuickBooks.', '/app');
   });
 
@@ -193,18 +280,30 @@ export function createApp(cfg = defaultConfig) {
     const shop = await requireShop(req, res); if (!shop) return;
     if (cfg.mock) return back(res, 'info', 'Demo mode uses sample QuickBooks data.');
     const state = randomBytes(16).toString('hex');
-    redirect(res, qb.buildAuthUrl(cfg, state), { 'Set-Cookie': cookie('si_qbstate', state, { maxAge: 600, secure }) });
+    // Opened as the whole tab (QuickBooks can't be framed). The callback finds the store from these cookies,
+    // since it arrives without an ID token, and returns to the admin if the seller started there.
+    const host = req.embedded ? new URL(req.url, cfg.appUrl).searchParams.get('host') || '-' : '';
+    redirect(res, qb.buildAuthUrl(cfg, state), { 'Set-Cookie': [cookie('si_qbstate', state, { maxAge: 600, secure }),
+      cookie('si_qbshop', sign(cfg.sessionSecret, shop.shop), { maxAge: 600, secure }), cookie('si_qbhost', host, { maxAge: host ? 600 : 0, secure })] });
   });
 
   on('GET', '/qb/callback', async (req, res, url) => {
-    const shop = await requireShop(req, res); if (!shop) return;
+    const ck = parseCookies(req);
+    const fromCookie = !cfg.mock && unsign(cfg.sessionSecret, ck.si_qbshop);
+    const shop = fromCookie ? repo.getShop(fromCookie) : await requireShop(req, res);
+    if (!shop) return fromCookie ? redirect(res, '/') : undefined;
+    const clear = [cookie('si_qbstate', '', { maxAge: 0 }), cookie('si_qbshop', '', { maxAge: 0 }), cookie('si_qbhost', '', { maxAge: 0 })];
+    // Started in the Shopify admin: go back there (the inbox shows the first check's results).
+    const done = (kind, msg, to = '/app') => (ck.si_qbhost
+      ? redirect(res, shopify.adminAppUrl(cfg, shop.shop, ck.si_qbhost === '-' ? '' : ck.si_qbhost), { 'Set-Cookie': clear })
+      : redirect(res, to, { 'Set-Cookie': [...clear, flashCookie(kind, msg)] }));
     const p = url.searchParams;
-    if (!p.get('code') || p.get('state') !== parseCookies(req).si_qbstate) return back(res, 'err', 'QuickBooks connection could not be verified. Please try again.', '/app/settings');
+    if (!p.get('code') || p.get('state') !== ck.si_qbstate) return done('err', 'QuickBooks connection could not be verified. Please try again.', '/app/settings');
     const t = await qb.exchangeCode(cfg, p.get('code'));
     repo.updateShop(shop.shop, { qb_realm_id: p.get('realmId'), qb_access_token: t.accessToken, qb_refresh_token: t.refreshToken, qb_expires_at: t.expiresAt, connection_error: null, connection_alerted: 0 });
     repo.log(shop.shop, '-', 'quickbooks-connected', `Company ${p.get('realmId')}`);
     const r = await runCheck(ctx, shop.shop).catch((e) => ({ error: e.message }));
-    back(res, r.error ? 'err' : 'ok', r.error ? { text: r.error } : { key: r.opened === 1 ? 'QuickBooks connected. First check done: {n} problem found.' : 'QuickBooks connected. First check done: {n} problems found.', vars: { n: r.opened } });
+    done(r.error ? 'err' : 'ok', r.error ? { text: r.error } : { key: r.opened === 1 ? 'QuickBooks connected. First check done: {n} problem found.' : 'QuickBooks connected. First check done: {n} problems found.', vars: { n: r.opened } });
   });
 
   // ---- inbox ----
@@ -358,7 +457,7 @@ export function createApp(cfg = defaultConfig) {
       repo.log(shop.shop, '-', 'plan-changed', `${currentPlan(shop).plan} → ${next.plan}`);
       return back(res, 'ok', { key: 'Your price is now US${price}/month.', vars: { price: next.price } }, '/app/settings');
     }
-    await subscribe(res, shop, next); // Shopify asks the seller to approve the lower price
+    await subscribe(req, res, shop, next); // Shopify asks the seller to approve the lower price
   });
 
   on('POST', '/app/referral', async (req, res) => {
@@ -375,7 +474,7 @@ export function createApp(cfg = defaultConfig) {
       await notifyReferrer(next.referredBy, shop.shop);
       return back(res, 'ok', { key: 'Your price is now US${price}/month.', vars: { price: next.price } }, '/app/settings');
     }
-    await subscribe(res, shop, next); // the seller approves the new price in Shopify
+    await subscribe(req, res, shop, next); // the seller approves the new price in Shopify
   });
 
   // ---- waitlist signups from the landing page ----
@@ -519,10 +618,37 @@ export function createApp(cfg = defaultConfig) {
     res.end(LANG_MENU_JS);
   });
 
+  on('GET', '/static/embed.js', async (req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+    res.end(EMBED_JS);
+  });
+
   on('GET', '/healthz', async (req, res) => { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); });
+
+  // Is this request from the app inside the Shopify admin? An ID token (in ?id_token= or Authorization: Bearer)
+  // proves which store; ?host= / ?embedded=1 / an iframe load say we are in the admin without proving anything yet.
+  function embedContext(req, res, url) {
+    if (cfg.mock || !cfg.shopify.embedded || url.pathname === '/webhooks' || url.pathname.startsWith('/api/') || url.pathname.startsWith('/static/')) return;
+    const bearer = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || '')?.[1];
+    const tok = url.searchParams.get('id_token') || bearer;
+    req.idShop = tok ? shopify.verifyIdToken(cfg, tok) : null;
+    req.idToken = req.idShop ? tok : null;
+    const host = url.searchParams.get('host');
+    req.embedded = !!req.idShop || !!host || url.searchParams.get('embedded') === '1' || req.headers['sec-fetch-dest'] === 'iframe';
+    if (!req.embedded) return;
+    const qShop = shopFromQuery(req);
+    res.embedShop = req.idShop || qShop;
+    const q = new URLSearchParams();
+    if (host) q.set('host', host);
+    if (res.embedShop) q.set('shop', res.embedShop);
+    q.set('embedded', '1');
+    if (req.idToken && !bearer) q.set('id_token', req.idToken); // still valid for about a minute: saves a reload after a redirect
+    res.embedQuery = q.toString();
+  }
 
   async function handle(req, res) {
     const url = new URL(req.url, cfg.appUrl);
+    embedContext(req, res, url);
     req.lang = pickLang(req, url);
     if (req.langChosen) res.setHeader('Set-Cookie', cookie('si_lang', req.lang, { maxAge: 60 * 60 * 24 * 365, secure }));
     if (req.method === 'POST' && url.pathname !== '/webhooks' && url.pathname !== '/api/waitlist' && !sameOrigin(req)) { res.writeHead(403); return res.end('Forbidden'); }

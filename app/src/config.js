@@ -27,6 +27,8 @@ export const config = {
     apiSecret: e.SHOPIFY_API_SECRET || '',
     scopes: e.SHOPIFY_SCOPES || 'read_orders',
     apiVersion: e.SHOPIFY_API_VERSION || '2026-10',
+    // The app opens inside the Shopify admin (App Bridge, ID tokens). SHOPIFY_EMBEDDED=false runs it standalone.
+    embedded: e.SHOPIFY_EMBEDDED !== 'false',
   },
   qb: {
     clientId: e.QB_CLIENT_ID || '',

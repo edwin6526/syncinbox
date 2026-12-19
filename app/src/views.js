@@ -86,14 +86,18 @@ function langMenu(lang, url) {
 <ul class="lang-menu" id="langMenu" role="menu" aria-label="${esc(t(lang, 'Language'))}">${items}</ul></details>`;
 }
 
-export function layout(title, body, { shop, active, flash, mock, lang = 'en', url = '/app' } = {}) {
+// Inside the Shopify admin: App Bridge must be the first script on the page (App Store requirement 2.2.3).
+const appBridge = (apiKey) => apiKey ? `<meta name="shopify-api-key" content="${esc(apiKey)}"><script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script><script src="/static/embed.js" defer></script>` : '';
+
+export function layout(title, body, { shop, active, flash, mock, lang = 'en', url = '/app', embedKey = '' } = {}) {
   const T = (k, v) => t(lang, k, v);
   const nav = shop ? `<nav aria-label="${esc(T('Main'))}">
     <a href="/app"${active === 'inbox' ? ' aria-current="page"' : ''}>${esc(T('Inbox'))}</a>
     <a href="/app/settings"${active === 'settings' ? ' aria-current="page"' : ''}>${esc(T('Settings'))}</a></nav>` : '';
   const flashText = flash ? (flash.key ? T(flash.key, flash.vars) : tx(lang, flash.text, typeLabel)) : '';
-  return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(T(title))} · SyncInbox</title><style>${CSS}</style><script src="/static/lang-menu.js" defer></script></head><body><div class="wrap">
+  const adminNav = embedKey && shop ? `<ui-nav-menu><a href="/app" rel="home">${esc(T('Inbox'))}</a><a href="/app/settings">${esc(T('Settings'))}</a></ui-nav-menu>` : '';
+  return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8">${appBridge(embedKey)}<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(T(title))} · SyncInbox</title><style>${CSS}</style><script src="/static/lang-menu.js" defer></script></head><body>${adminNav}<div class="wrap">
 <header><a class="logo" href="/app"><span class="mark">${LOGO}</span>SyncInbox</a>${nav}${shop ? `<span class="shopname">${esc(shop)}${mock ? ' · ' + esc(T('demo data')) : ''}</span>` : ''}${langMenu(lang, url)}</header>
 ${flash ? `<p class="notice ${esc(flash.kind)}" role="status">${esc(flashText)}</p>` : ''}
 ${body}</div></body></html>`;
@@ -134,7 +138,7 @@ export function inboxPage({ shop, items, counts, status, type, booksConnected, l
   const empty = status === 'open'
     ? (type ? 'Nothing in this category.' : 'Inbox zero. Every order checked made it into your books.')
     : status === 'resolved' ? 'No resolved items yet.' : 'No ignored items yet.';
-  const connect = booksConnected ? '' : `<p class="notice info">${esc(T('Connect QuickBooks so SyncInbox can compare your orders with your books.'))} <a href="/qb/connect">${esc(T('Connect QuickBooks'))}</a></p>`;
+  const connect = booksConnected ? '' : `<p class="notice info">${esc(T('Connect QuickBooks so SyncInbox can compare your orders with your books.'))} <a href="/qb/connect" data-top>${esc(T('Connect QuickBooks'))}</a></p>`;
 
   return `${connect}<div class="card">
   <div class="head"><h1>${esc(T('Exception inbox'))} <span class="badge${open ? '' : ' clear'}">${esc(open ? T('{n} to fix', { n: open }) : T('All clear ✓'))}</span></h1>
@@ -195,7 +199,7 @@ export function settingsPage(shop, { mock, price, lang = 'en', plan = null, site
     <p class="meta">${esc(T('Alert emails are written in the language picked at the top of the page: {name}.', { name: langName }))}</p>
     <p><button class="btn primary" type="submit">${esc(T('Save'))}</button></p>
   </form>
-  <div class="panel"><h2>QuickBooks</h2><p>${esc(qbText)}</p>${mock ? '' : `<a class="btn" href="/qb/connect">${esc(T(shop.qb_realm_id ? 'Reconnect QuickBooks' : 'Connect QuickBooks'))}</a>`}</div>
+  <div class="panel"><h2>QuickBooks</h2><p>${esc(qbText)}</p>${mock ? '' : `<a class="btn" href="/qb/connect" data-top>${esc(T(shop.qb_realm_id ? 'Reconnect QuickBooks' : 'Connect QuickBooks'))}</a>`}</div>
   <div class="panel"><h2>${esc(T('Plan'))}</h2><p>${esc(mock ? T('Demo mode — no billing.') : shop.billing_status === 'active' ? T('Active · US${price}/month, billed by Shopify', { price: shop.plan_price ?? price }) : T('Not subscribed'))}</p>
     ${planLine(shop, plan, lang)}
     ${better ? `<form method="post" action="/app/plan/update"><p class="notice ok">${esc(T(WHY[better.plan] || 'You qualify for a lower price.', { code: better.referredBy || '' }))} ${esc(T('Your price can drop to US${price}/month.', { price: better.price }))}</p>
@@ -309,3 +313,14 @@ export function installPage(problems = [], lang = 'en') {
 }
 
 export const errorPage = (title, text, lang = 'en') => `<div class="card"><div class="panel"><h1>${esc(t(lang, title))}</h1><p>${esc(t(lang, text))}</p><p><a class="btn" href="/app">${esc(t(lang, 'Back'))}</a></p></div></div>`;
+
+// Loaded inside the Shopify admin without an ID token: fetch one and reload (opened outside the admin: go there).
+export const bouncePage = (embedKey, adminUrl, lang = 'en') => `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8">${appBridge(embedKey)}
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>SyncInbox</title><style>${CSS}</style></head>
+<body><div class="wrap"><p class="empty" data-bounce data-admin="${esc(adminUrl)}" role="status">${esc(t(lang, 'Loading…'))}</p></div></body></html>`;
+
+// Sends the whole browser tab to another site (Shopify's charge approval page, QuickBooks sign-in).
+export const topGoPage = (embedKey, href, lang = 'en') => `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8">${appBridge(embedKey)}
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>SyncInbox</title><style>${CSS}</style></head>
+<body><div class="wrap"><div class="card"><div class="panel"><p>${esc(t(lang, 'Opening Shopify to approve the charge…'))}</p>
+<p><a class="btn primary" href="${esc(href)}" data-top-go>${esc(t(lang, 'Continue'))}</a></p></div></div></div></body></html>`;

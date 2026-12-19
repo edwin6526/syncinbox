@@ -1,0 +1,27 @@
+# Shopify app configuration. Push it to Shopify with:  shopify app deploy
+# (client_id is the app's public Client ID, not a secret.)
+client_id = "dd6f8a47cf4b5304dbec2f90cd41287c"
+name = "SyncInbox"
+application_url = "https://syncinbox.onrender.com/app"
+embedded = true  # opens inside the Shopify admin (App Bridge + session tokens)
+
+[access_scopes]
+scopes = "read_orders"
+# Shopify installs the app itself (managed install); the app then trades App Bridge's
+# ID token for an access token. The old /auth redirect flow stays for stand-alone use.
+use_legacy_install_flow = false
+
+[auth]
+redirect_urls = ["https://syncinbox.onrender.com/auth/callback"]
+
+[webhooks]
+api_version = "2026-10"
+
+  [[webhooks.subscriptions]]
+  topics = ["app/uninstalled"]
+  uri = "https://syncinbox.onrender.com/webhooks"
+
+  # Mandatory privacy webhooks for public apps
+  [[webhooks.subscriptions]]
+  compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
+  uri = "https://syncinbox.onrender.com/webhooks"
