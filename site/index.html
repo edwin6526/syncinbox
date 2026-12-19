@@ -139,30 +139,12 @@ legend{font-size:13.5px;color:var(--muted);margin-bottom:4px;padding:0}
 .faq details{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px 20px}
 .faq summary{cursor:pointer;font-weight:700;font-size:17px;padding:14px 0;list-style-position:outside}
 .faq details p{margin:0 0 16px;color:var(--muted)}
-/* builder notes */
-.builder{background:var(--surface);border:1px dashed var(--green);border-radius:var(--radius);padding:34px}
-.builder h2{font-size:28px}
-.builder h3{margin:28px 0 10px;font-size:18.5px}
-.builder p,.builder li{color:var(--muted)}
-.builder strong{color:var(--ink)}
-.builder ul{padding-left:20px;display:grid;gap:7px}
-.math{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
-.math div{background:var(--surface2);border-radius:14px;padding:18px}
-.math b{display:block;font-size:24px;color:var(--ink)}
-.math span{font-size:13.5px;color:var(--muted)}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--muted);font-size:13px;letter-spacing:.04em}
 footer{padding:36px 0 48px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);margin-top:20px}
 @media(max-width:900px){
  .hero{grid-template-columns:1fr;padding-top:24px;gap:34px}
- .quotes,.steps,.scope,.price-grid,.math{grid-template-columns:1fr}
+ .quotes,.steps,.scope,.price-grid{grid-template-columns:1fr}
  section{padding:42px 0}
  .row{flex-wrap:wrap}.row-actions{width:100%;justify-content:flex-start;padding-left:24px}
- .builder{padding:24px}
- table,thead,tbody,tr,th,td{display:block}
- thead{display:none} tr{border-bottom:1px solid var(--line);padding:10px 0} td{border:0;padding:4px 0}
- td::before{content:attr(data-l) "：";font-weight:700;color:var(--ink)}
 }
 /* language switcher */
 nav{justify-content:flex-start}
@@ -186,12 +168,14 @@ nav .links{margin-left:auto}
 :lang(zh-Hans){font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC",sans-serif}
 :lang(zh-Hant){font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei","Noto Sans CJK TC","Noto Sans TC",sans-serif}
 @media(max-width:700px){
- nav{gap:10px}
- .logo{order:0}.lang{order:1}
- nav .links{order:2;width:100%;margin-left:0}
+ nav{gap:8px 10px}
+ .logo{order:0}.lang{order:1;margin-left:auto}
+ nav .links{order:2;width:100%;margin-left:0;flex-wrap:nowrap;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ nav .links::-webkit-scrollbar{display:none}
+ nav .links a{white-space:nowrap;padding:8px 10px;font-size:14.5px}
  .lang-name,.lang-chev{display:none}
  .lang-btn{padding:8px 10px}
- .lang-menu{left:0;right:auto}
+ .lang-menu{right:0;left:auto;max-width:calc(100vw - 40px)}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -201,7 +185,7 @@ nav .links{margin-left:auto}
 <nav aria-label="Main" data-i18n-aria>
   <div class="logo"><span class="logo-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/></svg></span>SyncInbox</div>
   <div class="links">
-    <a href="#pain" data-i18n>The pain</a><a href="#how" data-i18n>How it works</a><a href="#pricing" data-i18n>Pricing</a><a href="#faq" data-i18n>FAQ</a><a href="#builder" data-i18n data-i18n-src="zh-Hant" lang="zh-Hant">製作筆記</a>
+    <a href="#pain" data-i18n>The pain</a><a href="#how" data-i18n>How it works</a><a href="#pricing" data-i18n>Pricing</a><a href="#faq" data-i18n>FAQ</a>
   </div>
   <div class="lang" id="langSwitch" hidden>
     <button class="lang-btn" id="langBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu">
@@ -376,53 +360,8 @@ nav .links{margin-left:auto}
     <details><summary data-i18n>What happens to my email?</summary><p data-i18n>We use it only to tell you when SyncInbox opens and to ask about your sync problems. We don't sell or share it, and you can ask us to delete it at any time.</p></details>
   </div>
 </section>
-
-<section id="builder">
-  <div class="builder" lang="zh-Hant" data-i18n-scope="zh-Hant">
-    <h2 data-i18n>製作筆記（給青羽君）</h2>
-    <p data-i18n>這一頁同時是<strong>對外驗證用的 landing page</strong>（英文，給 Shopify 賣家看）和<strong>你的製作藍圖</strong>。上面 demo 的異常清單、篩選、重試、匯出 CSV 都是真的可操作，之後做 MVP 時這就是產品骨架。</p>
-
-    <h3 data-i18n>賣家抱怨挖到了什麼（真實來源）</h3>
-    <ul>
-      <li data-i18n><strong>訂單默默消失／同步停止</strong>：118 則 Shopify–QuickBooks 抱怨裡 45 則是這類，最大宗。2026 年 Intuit 換新 connector 後更嚴重（訂單卡住、重複入帳、稅碼錯誤、payout 對不上）。</li>
-      <li data-i18n><strong>重複入帳</strong>：賣家原話 “double records transactions”、“accounting mess”——文案直接用他們的詞。</li>
-      <li data-i18n><strong>斷線沒通知</strong>：“disconnected without notifying me… causing late shipments”——這正是「異常收件匣＋email 警報」的賣點。</li>
-      <li data-i18n><strong>稅額錯誤</strong>：“imports the wrong tax % on every order”——異常分類裡要有 tax mismatch。</li>
-      <li data-i18n><strong>庫存面同樣慘</strong>：同步 glitch 後花數小時修正庫存數字、超賣取消訂單。MVP 先不做庫存，但這是第二條線的機會。</li>
-      <li data-i18n>Reddit 原文這次搜尋受限、拿不到可引用的貼文，所以頁面引言全部來自 Shopify App Store 評論並附來源連結，沒有編造。之後要挖 r/shopify 原文，建議直接用關鍵字 <em>sync failed / orders not syncing / duplicate</em> 在 Reddit 內搜。</li>
-    </ul>
-
-    <h3 data-i18n>數字怎麼算</h3>
-    <div class="math">
-      <div><b data-i18n>US$29／月</b><span data-i18n>Shopify app 商店同類同步／會計工具的常見價格帶</span></div>
-      <div><b data-i18n>≈28 個付費賣家</b><span data-i18n>US$29 × 28 ≈ US$812／月，約 NT$25,000，達成年入 NT$30 萬目標</span></div>
-      <div><b data-i18n>10 個 email</b><span data-i18n>驗證門檻：先有 10 位賣家留 email，再開始寫 MVP</span></div>
-    </div>
-
-    <h3 data-i18n>MVP 製作順序</h3>
-    <table>
-      <thead><tr><th data-i18n>階段</th><th data-i18n>做什麼</th><th data-i18n>完成標準</th></tr></thead>
-      <tbody>
-        <tr><td data-l="階段" data-i18n>1. 驗證</td><td data-l="做什麼" data-i18n>把這頁丟到 r/shopify、賣家社團，收集 email</td><td data-l="完成標準" data-i18n>10+ 位賣家留 email</td></tr>
-        <tr><td data-l="階段" data-i18n>2. 骨架</td><td data-l="做什麼" data-i18n>Shopify OAuth 串接、訂單拉取、異常清單頁（就是上面 demo 的正式版）</td><td data-l="完成標準" data-i18n>能列出 missing / duplicate / tax / amount 四類異常</td></tr>
-        <tr><td data-l="階段" data-i18n>3. 處理</td><td data-l="做什麼" data-i18n>一鍵重試、CSV 匯出、同步紀錄頁</td><td data-l="完成標準" data-i18n>賣家能自己清掉一筆異常</td></tr>
-        <tr><td data-l="階段" data-i18n>4. 警報</td><td data-l="做什麼" data-i18n>新異常 email 通知（每日彙總或即時）</td><td data-l="完成標準" data-i18n>異常當天就被通知，不等月底</td></tr>
-        <tr><td data-l="階段" data-i18n>5. 上架</td><td data-l="做什麼" data-i18n>Shopify App Store 審核、訂閱計費（Shopify 代收，避開 Stripe 台灣問題）</td><td data-l="完成標準" data-i18n>通過審核、能收第一筆 US$29</td></tr>
-      </tbody>
-    </table>
-
-    <h3 data-i18n>風險提醒</h3>
-    <ul>
-      <li data-i18n><strong>App Store 審核</strong>時間不確定，排程要預留；先確認分潤比例與匯款方式。</li>
-      <li data-i18n><strong>英文客服</strong>是負評第二大原因（32%）——「回得快」可以是你的差異化，但要有心理準備。</li>
-      <li data-i18n><strong>平台依賴</strong>：Shopify 改 API 政策就要跟著改，這是做平台 app 的宿命。</li>
-      <li data-i18n><strong>收款</strong>：Stripe 不支援台灣商家，走 Shopify 代收訂閱費這條路。</li>
-    </ul>
-  </div>
-</section>
-
 <footer data-i18n>
-  SyncInbox is a validation-stage concept. Demo orders are illustrative; seller quotes link to their original reviews. Built for the 2027 商機清單 #2 — Shopify 同步異常收件匣.
+  SyncInbox is a validation-stage concept. Demo orders are illustrative; seller quotes link to their original reviews.
 </footer>
 </div>
 
@@ -443,7 +382,7 @@ var SI=(function(){
   var arias=[].map.call(document.querySelectorAll("[data-i18n-aria]"),function(el){return {el:el,v:el.getAttribute("aria-label")};});
   var dls=[].map.call(document.querySelectorAll("[data-i18n-scope] [data-l]"),function(el){return {el:el,v:el.getAttribute("data-l")};});
   var scopes=[].map.call(document.querySelectorAll("[data-i18n-scope],[data-i18n-src]"),function(el){return {el:el,src:el.getAttribute("data-i18n-scope")||el.getAttribute("data-i18n-src")};});
-  // Text written in Chinese (製作筆記) stays as written in English and Traditional Chinese.
+  // Text marked as written in Traditional Chinese (data-i18n-src) stays as written in English and Traditional Chinese.
   function lookup(map,key,src,lang){
     if(lang===src||(src==="zh-Hant"&&lang==="en"))return null;
     var e=map[key];return e&&e[lang]||null;
@@ -562,7 +501,12 @@ document.querySelectorAll(".chip").forEach(function(c){
     render();
   });
 });
-document.getElementById("resetBtn").addEventListener("click",function(){state.forEach(function(s){s.done=false;});render();});
+document.getElementById("resetBtn").addEventListener("click",function(){
+  state.forEach(function(s){s.done=false;});
+  filter="all";
+  document.querySelectorAll(".chip").forEach(function(x){x.setAttribute("aria-pressed",x.dataset.filter==="all"?"true":"false");});
+  render();
+});
 function csvCell(v){return '"'+String(v).replace(/"/g,'""')+'"';}
 function downloadCSV(items,name){
   var lines=[[t("order"),t("amount"),t("exception"),t("detail")].map(csvCell).join(",")].concat(items.map(function(s){

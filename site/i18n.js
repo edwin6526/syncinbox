@@ -1,5 +1,5 @@
 /* SyncInbox translations.
- * The page is written in English (the 製作筆記 section in Traditional Chinese).
+ * The page is written in English.
  * Each entry maps the original text, exactly as it appears in the page's HTML, to its translations.
  * Text that has no entry here is shown as written — so when you add or change text
  * on the page, add or update its entry here too.
@@ -171,12 +171,6 @@ page: {
     "ko": "\"회계가 엉망이 되기 싫다면 피하세요. 거래를 이중으로 기록합니다.\"",
     "zh-Hans": "“别让自己陷入会计灾难，它会重复记录交易。”"
   },
-  "Shopify App Store review, QuickBooks connector · <a href=\"https://apps.shopify.com/quickbooks/reviews?locale=zh-TW&amp;page=2\" target=\"_blank\" rel=\"noopener\">source</a>": {
-    "zh-Hant": "Shopify App Store 評論，QuickBooks connector · <a href=\"https://apps.shopify.com/quickbooks/reviews?locale=zh-TW&amp;page=2\" target=\"_blank\" rel=\"noopener\">原文</a>",
-    "ja": "Shopify App Store のレビュー、QuickBooks connector · <a href=\"https://apps.shopify.com/quickbooks/reviews?locale=zh-TW&amp;page=2\" target=\"_blank\" rel=\"noopener\">原文</a>",
-    "ko": "Shopify App Store 리뷰, QuickBooks connector · <a href=\"https://apps.shopify.com/quickbooks/reviews?locale=zh-TW&amp;page=2\" target=\"_blank\" rel=\"noopener\">원문</a>",
-    "zh-Hans": "Shopify App Store 评论，QuickBooks connector · <a href=\"https://apps.shopify.com/quickbooks/reviews?locale=zh-TW&amp;page=2\" target=\"_blank\" rel=\"noopener\">原文</a>"
-  },
   "Silently disconnected": {
     "zh-Hant": "斷線卻沒通知",
     "ja": "知らないうちに切断",
@@ -188,12 +182,6 @@ page: {
     "ja": "「Amazon との接続が通知なしに切れていました。注文が流れてこず、発送が遅れました。」",
     "ko": "\"아무 알림 없이 Amazon과 연결이 끊겼습니다. 주문이 들어오지 않아 배송이 늦어졌습니다.\"",
     "zh-Hans": "“它和 Amazon 断线了却没通知我，结果订单完全没进来，造成延迟发货。”"
-  },
-  "Shopify App Store review, Marketplace Connect · <a href=\"https://apps.shopify.com/marketplace-connect/reviews?locale=zh-TW&amp;ratings%5B%5D=1&amp;page=18\" target=\"_blank\" rel=\"noopener\">source</a>": {
-    "zh-Hant": "Shopify App Store 評論，Marketplace Connect · <a href=\"https://apps.shopify.com/marketplace-connect/reviews?locale=zh-TW&amp;ratings%5B%5D=1&amp;page=18\" target=\"_blank\" rel=\"noopener\">原文</a>",
-    "ja": "Shopify App Store のレビュー、Marketplace Connect · <a href=\"https://apps.shopify.com/marketplace-connect/reviews?locale=zh-TW&amp;ratings%5B%5D=1&amp;page=18\" target=\"_blank\" rel=\"noopener\">原文</a>",
-    "ko": "Shopify App Store 리뷰, Marketplace Connect · <a href=\"https://apps.shopify.com/marketplace-connect/reviews?locale=zh-TW&amp;ratings%5B%5D=1&amp;page=18\" target=\"_blank\" rel=\"noopener\">원문</a>",
-    "zh-Hans": "Shopify App Store 评论，Marketplace Connect · <a href=\"https://apps.shopify.com/marketplace-connect/reviews?locale=zh-TW&amp;ratings%5B%5D=1&amp;page=18\" target=\"_blank\" rel=\"noopener\">原文</a>"
   },
   "Wrong tax, wrong books": {
     "zh-Hant": "稅錯，帳也錯",
@@ -567,216 +555,11 @@ page: {
     "ko": "SyncInbox 오픈 안내와 동기화 문제에 대한 문의에만 사용합니다. 판매하거나 공유하지 않으며, 언제든 삭제를 요청할 수 있습니다.",
     "zh-Hans": "只会用来通知你 SyncInbox 上线，以及询问你遇到的同步问题。我们不会出售或分享，你也可以随时要求删除。"
   },
-  "SyncInbox is a validation-stage concept. Demo orders are illustrative; seller quotes link to their original reviews. Built for the 2027 商機清單 #2 — Shopify 同步異常收件匣.": {
-    "zh-Hant": "SyncInbox 目前是驗證階段的概念。示範訂單僅供說明；賣家評論都連到原始出處。為 2027 商機清單 #2——Shopify 同步異常收件匣而做。",
-    "ja": "SyncInbox は検証段階のコンセプトです。デモの注文は説明用で、セラーの引用は元のレビューにリンクしています。2027 商機清單 #2「Shopify 同期例外受信箱」のために制作。",
-    "ko": "SyncInbox는 검증 단계의 콘셉트입니다. 데모 주문은 예시이며, 판매자 인용문은 원래 리뷰로 연결됩니다. 2027 商機清單 #2 'Shopify 동기화 예외 받은편지함'을 위해 제작했습니다.",
-    "zh-Hans": "SyncInbox 目前是验证阶段的概念。演示订单仅供说明；卖家评论都链接到原始出处。为 2027 商机清单 #2——Shopify 同步异常收件箱而做。"
-  },
-  "製作筆記": {
-    "ja": "制作メモ",
-    "ko": "제작 노트",
-    "zh-Hans": "制作笔记"
-  },
-  "製作筆記（給青羽君）": {
-    "ja": "制作メモ（青羽くんへ）",
-    "ko": "제작 노트 (青羽 군에게)",
-    "zh-Hans": "制作笔记（给青羽君）"
-  },
-  "這一頁同時是<strong>對外驗證用的 landing page</strong>（英文，給 Shopify 賣家看）和<strong>你的製作藍圖</strong>。上面 demo 的異常清單、篩選、重試、匯出 CSV 都是真的可操作，之後做 MVP 時這就是產品骨架。": {
-    "ja": "このページは<strong>外部検証用のランディングページ</strong>（英語、Shopify セラー向け）であると同時に、<strong>あなたの制作設計図</strong>でもあります。上のデモの例外リスト、フィルター、再試行、CSV 書き出しは実際に操作でき、MVP を作るときにはこれが製品の骨組みになります。",
-    "ko": "이 페이지는 <strong>외부 검증용 랜딩 페이지</strong>(영어, Shopify 판매자 대상)이자 <strong>당신의 제작 설계도</strong>입니다. 위 데모의 예외 목록, 필터, 재시도, CSV 내보내기는 실제로 작동하며, MVP를 만들 때 이것이 제품의 뼈대가 됩니다.",
-    "zh-Hans": "这一页同时是<strong>对外验证用的 landing page</strong>（英文，给 Shopify 卖家看）和<strong>你的制作蓝图</strong>。上面 demo 的异常清单、筛选、重试、导出 CSV 都是真的可操作，之后做 MVP 时这就是产品骨架。"
-  },
-  "賣家抱怨挖到了什麼（真實來源）": {
-    "ja": "セラーの不満から見えたこと（実際の出典）",
-    "ko": "판매자 불만에서 찾은 것 (실제 출처)",
-    "zh-Hans": "卖家抱怨挖到了什么（真实来源）"
-  },
-  "<strong>訂單默默消失／同步停止</strong>：118 則 Shopify–QuickBooks 抱怨裡 45 則是這類，最大宗。2026 年 Intuit 換新 connector 後更嚴重（訂單卡住、重複入帳、稅碼錯誤、payout 對不上）。": {
-    "ja": "<strong>注文が黙って消える／同期が止まる</strong>：Shopify–QuickBooks の苦情 118 件のうち 45 件がこの種類で、最も多い。2026 年に Intuit が新しい connector に切り替えてから悪化（注文の停滞、二重計上、税コードの誤り、payout の不一致）。",
-    "ko": "<strong>주문이 조용히 사라짐 / 동기화 중단</strong>: Shopify–QuickBooks 불만 118건 중 45건이 이 유형으로 가장 많습니다. 2026년 Intuit가 새 connector로 바꾼 뒤 더 심해졌습니다(주문 정체, 이중 기장, 세금 코드 오류, payout 불일치).",
-    "zh-Hans": "<strong>订单默默消失／同步停止</strong>：118 条 Shopify–QuickBooks 投诉里 45 条是这类，最大宗。2026 年 Intuit 换新 connector 后更严重（订单卡住、重复入账、税码错误、payout 对不上）。"
-  },
-  "<strong>重複入帳</strong>：賣家原話 “double records transactions”、“accounting mess”——文案直接用他們的詞。": {
-    "ja": "<strong>二重計上</strong>：セラーの原文 “double records transactions”、“accounting mess”。コピーには彼らの言葉をそのまま使う。",
-    "ko": "<strong>이중 기장</strong>: 판매자 원문 “double records transactions”, “accounting mess” — 카피에 그들의 표현을 그대로 씁니다.",
-    "zh-Hans": "<strong>重复入账</strong>：卖家原话 “double records transactions”、“accounting mess”——文案直接用他们的词。"
-  },
-  "<strong>斷線沒通知</strong>：“disconnected without notifying me… causing late shipments”——這正是「異常收件匣＋email 警報」的賣點。": {
-    "ja": "<strong>切断の通知がない</strong>：“disconnected without notifying me… causing late shipments”。これこそ「例外受信箱＋メール通知」の売りになる。",
-    "ko": "<strong>연결 끊김 알림 없음</strong>: “disconnected without notifying me… causing late shipments” — 바로 '예외 받은편지함 + 이메일 알림'의 셀링 포인트입니다.",
-    "zh-Hans": "<strong>断线没通知</strong>：“disconnected without notifying me… causing late shipments”——这正是「异常收件箱＋email 警报」的卖点。"
-  },
-  "<strong>稅額錯誤</strong>：“imports the wrong tax % on every order”——異常分類裡要有 tax mismatch。": {
-    "ja": "<strong>税額の誤り</strong>：“imports the wrong tax % on every order”。例外の分類に tax mismatch が必要。",
-    "ko": "<strong>세금 오류</strong>: “imports the wrong tax % on every order” — 예외 분류에 tax mismatch가 있어야 합니다.",
-    "zh-Hans": "<strong>税额错误</strong>：“imports the wrong tax % on every order”——异常分类里要有 tax mismatch。"
-  },
-  "<strong>庫存面同樣慘</strong>：同步 glitch 後花數小時修正庫存數字、超賣取消訂單。MVP 先不做庫存，但這是第二條線的機會。": {
-    "ja": "<strong>在庫面も同じくひどい</strong>：同期の不具合のあと在庫数の修正に何時間もかかり、売り越しで注文をキャンセル。MVP では在庫は扱わないが、第二の事業ラインのチャンス。",
-    "ko": "<strong>재고 쪽도 마찬가지로 심각</strong>: 동기화 오류 후 재고 수치를 고치는 데 몇 시간을 쓰고, 초과 판매로 주문을 취소합니다. MVP에서는 재고를 다루지 않지만, 두 번째 사업 라인의 기회입니다.",
-    "zh-Hans": "<strong>库存面同样惨</strong>：同步 glitch 后花数小时修正库存数字、超卖取消订单。MVP 先不做库存，但这是第二条线的机会。"
-  },
-  "Reddit 原文這次搜尋受限、拿不到可引用的貼文，所以頁面引言全部來自 Shopify App Store 評論並附來源連結，沒有編造。之後要挖 r/shopify 原文，建議直接用關鍵字 <em>sync failed / orders not syncing / duplicate</em> 在 Reddit 內搜。": {
-    "ja": "今回は Reddit の検索が制限され、引用できる投稿を取得できなかったため、ページの引用はすべて Shopify App Store のレビューから出典リンク付きで載せており、捏造はしていない。今後 r/shopify の原文を探すなら、Reddit 内でキーワード <em>sync failed / orders not syncing / duplicate</em> で検索するのがおすすめ。",
-    "ko": "이번에는 Reddit 검색이 제한되어 인용할 수 있는 게시물을 얻지 못했기 때문에, 페이지의 인용문은 모두 Shopify App Store 리뷰에서 가져와 출처 링크를 달았으며 지어낸 것은 없습니다. 나중에 r/shopify 원문을 찾으려면 Reddit 안에서 키워드 <em>sync failed / orders not syncing / duplicate</em>로 검색하는 것을 권합니다.",
-    "zh-Hans": "Reddit 原文这次搜索受限、拿不到可引用的帖子，所以页面引言全部来自 Shopify App Store 评论并附来源链接，没有编造。之后要挖 r/shopify 原文，建议直接用关键词 <em>sync failed / orders not syncing / duplicate</em> 在 Reddit 内搜。"
-  },
-  "數字怎麼算": {
-    "ja": "数字の計算方法",
-    "ko": "숫자 계산법",
-    "zh-Hans": "数字怎么算"
-  },
-  "US$29／月": {
-    "ja": "月額 US$29",
-    "ko": "월 US$29",
-    "zh-Hans": "US$29／月"
-  },
-  "Shopify app 商店同類同步／會計工具的常見價格帶": {
-    "ja": "Shopify アプリストアで同種の同期・会計ツールによくある価格帯",
-    "ko": "Shopify 앱 스토어 동종 동기화·회계 도구의 일반적인 가격대",
-    "zh-Hans": "Shopify 应用商店同类同步／会计工具的常见价格带"
-  },
-  "≈28 個付費賣家": {
-    "ja": "有料セラー約 28 人",
-    "ko": "유료 판매자 약 28명",
-    "zh-Hans": "≈28 个付费卖家"
-  },
-  "US$29 × 28 ≈ US$812／月，約 NT$25,000，達成年入 NT$30 萬目標": {
-    "ja": "US$29 × 28 ≈ 月 US$812、約 NT$25,000。年収 NT$30 万の目標を達成",
-    "ko": "US$29 × 28 ≈ 월 US$812, 약 NT$25,000으로 연 수입 NT$30만 목표 달성",
-    "zh-Hans": "US$29 × 28 ≈ US$812／月，约 NT$25,000，达成年入 NT$30 万目标"
-  },
-  "10 個 email": {
-    "ja": "メール 10 件",
-    "ko": "이메일 10건",
-    "zh-Hans": "10 个 email"
-  },
-  "驗證門檻：先有 10 位賣家留 email，再開始寫 MVP": {
-    "ja": "検証の基準：まずセラー 10 人がメールを登録してから MVP を書き始める",
-    "ko": "검증 기준: 판매자 10명이 이메일을 남긴 뒤에 MVP 개발 시작",
-    "zh-Hans": "验证门槛：先有 10 位卖家留 email，再开始写 MVP"
-  },
-  "MVP 製作順序": {
-    "ja": "MVP の制作順序",
-    "ko": "MVP 제작 순서",
-    "zh-Hans": "MVP 制作顺序"
-  },
-  "階段": {
-    "ja": "段階",
-    "ko": "단계",
-    "zh-Hans": "阶段"
-  },
-  "做什麼": {
-    "ja": "やること",
-    "ko": "할 일",
-    "zh-Hans": "做什么"
-  },
-  "完成標準": {
-    "ja": "完了の基準",
-    "ko": "완료 기준",
-    "zh-Hans": "完成标准"
-  },
-  "1. 驗證": {
-    "ja": "1. 検証",
-    "ko": "1. 검증",
-    "zh-Hans": "1. 验证"
-  },
-  "把這頁丟到 r/shopify、賣家社團，收集 email": {
-    "ja": "このページを r/shopify やセラーのコミュニティに投稿し、メールを集める",
-    "ko": "이 페이지를 r/shopify와 판매자 커뮤니티에 올려 이메일 수집",
-    "zh-Hans": "把这页丢到 r/shopify、卖家社群，收集 email"
-  },
-  "10+ 位賣家留 email": {
-    "ja": "セラー 10 人以上がメールを登録",
-    "ko": "판매자 10명 이상 이메일 등록",
-    "zh-Hans": "10+ 位卖家留 email"
-  },
-  "2. 骨架": {
-    "ja": "2. 骨組み",
-    "ko": "2. 뼈대",
-    "zh-Hans": "2. 骨架"
-  },
-  "Shopify OAuth 串接、訂單拉取、異常清單頁（就是上面 demo 的正式版）": {
-    "ja": "Shopify OAuth 連携、注文の取得、例外リストのページ（上のデモの正式版）",
-    "ko": "Shopify OAuth 연동, 주문 가져오기, 예외 목록 페이지(위 데모의 정식 버전)",
-    "zh-Hans": "Shopify OAuth 对接、订单拉取、异常清单页（就是上面 demo 的正式版）"
-  },
-  "能列出 missing / duplicate / tax / amount 四類異常": {
-    "ja": "missing / duplicate / tax / amount の 4 種類の例外を一覧できる",
-    "ko": "missing / duplicate / tax / amount 네 가지 예외를 보여 줄 수 있음",
-    "zh-Hans": "能列出 missing / duplicate / tax / amount 四类异常"
-  },
-  "3. 處理": {
-    "ja": "3. 対応",
-    "ko": "3. 처리",
-    "zh-Hans": "3. 处理"
-  },
-  "一鍵重試、CSV 匯出、同步紀錄頁": {
-    "ja": "ワンクリック再試行、CSV 書き出し、同期履歴ページ",
-    "ko": "원클릭 재시도, CSV 내보내기, 동기화 기록 페이지",
-    "zh-Hans": "一键重试、CSV 导出、同步记录页"
-  },
-  "賣家能自己清掉一筆異常": {
-    "ja": "セラーが自分で例外を 1 件解決できる",
-    "ko": "판매자가 직접 예외 하나를 해결할 수 있음",
-    "zh-Hans": "卖家能自己清掉一笔异常"
-  },
-  "4. 警報": {
-    "ja": "4. 通知",
-    "ko": "4. 알림",
-    "zh-Hans": "4. 警报"
-  },
-  "新異常 email 通知（每日彙總或即時）": {
-    "ja": "新しい例外のメール通知（毎日のまとめ、または即時）",
-    "ko": "새 예외 이메일 알림(일일 요약 또는 즉시)",
-    "zh-Hans": "新异常 email 通知（每日汇总或即时）"
-  },
-  "異常當天就被通知，不等月底": {
-    "ja": "例外はその日のうちに通知され、月末まで待たない",
-    "ko": "예외를 월말이 아니라 당일에 알림",
-    "zh-Hans": "异常当天就被通知，不等月底"
-  },
-  "5. 上架": {
-    "ja": "5. 公開",
-    "ko": "5. 출시",
-    "zh-Hans": "5. 上架"
-  },
-  "Shopify App Store 審核、訂閱計費（Shopify 代收，避開 Stripe 台灣問題）": {
-    "ja": "Shopify App Store の審査、サブスクリプション課金（Shopify が代行徴収、Stripe の台湾問題を回避）",
-    "ko": "Shopify App Store 심사, 구독 결제(Shopify 대행 징수로 Stripe 대만 문제 회피)",
-    "zh-Hans": "Shopify App Store 审核、订阅计费（Shopify 代收，避开 Stripe 台湾问题）"
-  },
-  "通過審核、能收第一筆 US$29": {
-    "ja": "審査に通り、最初の US$29 を受け取れる",
-    "ko": "심사 통과, 첫 US$29 수령",
-    "zh-Hans": "通过审核、能收第一笔 US$29"
-  },
-  "風險提醒": {
-    "ja": "リスクの注意点",
-    "ko": "위험 요소",
-    "zh-Hans": "风险提醒"
-  },
-  "<strong>App Store 審核</strong>時間不確定，排程要預留；先確認分潤比例與匯款方式。": {
-    "ja": "<strong>App Store の審査</strong>は期間が読めないので、スケジュールに余裕を持たせる。先に手数料率と送金方法を確認する。",
-    "ko": "<strong>App Store 심사</strong> 기간은 예측하기 어려우니 일정에 여유를 두세요. 수수료율과 송금 방법을 먼저 확인하세요.",
-    "zh-Hans": "<strong>App Store 审核</strong>时间不确定，排程要预留；先确认分成比例与汇款方式。"
-  },
-  "<strong>英文客服</strong>是負評第二大原因（32%）——「回得快」可以是你的差異化，但要有心理準備。": {
-    "ja": "<strong>英語でのサポート</strong>は低評価の 2 番目の原因（32%）。「返信が速い」ことは差別化になるが、覚悟が必要。",
-    "ko": "<strong>영어 고객 지원</strong>은 부정적 리뷰의 두 번째 원인(32%)입니다. '빠른 답변'이 차별점이 될 수 있지만 각오가 필요합니다.",
-    "zh-Hans": "<strong>英文客服</strong>是差评第二大原因（32%）——「回得快」可以是你的差异化，但要有心理准备。"
-  },
-  "<strong>平台依賴</strong>：Shopify 改 API 政策就要跟著改，這是做平台 app 的宿命。": {
-    "ja": "<strong>プラットフォーム依存</strong>：Shopify が API ポリシーを変えたら追従するしかない。プラットフォームアプリの宿命。",
-    "ko": "<strong>플랫폼 의존</strong>: Shopify가 API 정책을 바꾸면 따라가야 합니다. 플랫폼 앱의 숙명입니다.",
-    "zh-Hans": "<strong>平台依赖</strong>：Shopify 改 API 政策就要跟着改，这是做平台应用的宿命。"
-  },
-  "<strong>收款</strong>：Stripe 不支援台灣商家，走 Shopify 代收訂閱費這條路。": {
-    "ja": "<strong>入金</strong>：Stripe は台湾の事業者に対応していないため、Shopify によるサブスクリプション代行徴収を使う。",
-    "ko": "<strong>수금</strong>: Stripe는 대만 사업자를 지원하지 않으므로 Shopify의 구독료 대행 징수를 이용합니다.",
-    "zh-Hans": "<strong>收款</strong>：Stripe 不支持台湾商家，走 Shopify 代收订阅费这条路。"
+  "SyncInbox is a validation-stage concept. Demo orders are illustrative; seller quotes link to their original reviews.": {
+    "zh-Hant": "SyncInbox 目前是驗證階段的概念。示範訂單僅供說明；賣家評論都連到原始出處。",
+    "ja": "SyncInbox は検証段階のコンセプトです。デモの注文は説明用で、セラーの引用は元のレビューにリンクしています。",
+    "ko": "SyncInbox는 검증 단계의 콘셉트입니다. 데모 주문은 예시이며, 판매자 인용문은 원래 리뷰로 연결됩니다.",
+    "zh-Hans": "SyncInbox 目前是验证阶段的概念。演示订单仅供说明；卖家评论都链接到原始出处。"
   }
 },
 ui: {
