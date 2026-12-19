@@ -47,8 +47,13 @@ export async function graphql(cfg, shop, token, query, variables = {}) {
     headers: { 'Content-Type': 'application/json', 'X-Shopify-Access-Token': token },
     body: JSON.stringify({ query, variables }),
   });
-  if (res.status === 401 || res.status === 403) throw new ShopifyAuthError(`Shopify refused access (${res.status})`);
-  if (!res.ok) throw new Error(`Shopify API error (${res.status})`);
+  if (!res.ok) {
+    // Keep Shopify's own reason (it never contains the access token) so the server log says why.
+    const why = (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300);
+    const msg = `(${res.status})${why ? ': ' + why : ''}`;
+    if (res.status === 401 || res.status === 403) throw new ShopifyAuthError(`Shopify refused access ${msg}`);
+    throw new Error(`Shopify API error ${msg}`);
+  }
   const body = await res.json();
   if (body.errors?.length) throw new Error('Shopify API: ' + body.errors.map((e) => e.message).join('; '));
   return body.data;
