@@ -95,6 +95,12 @@ test('opened in the admin without a token: a page that loads App Bridge and fetc
   assert.equal(p.headers.get('x-shopify-retry-invalid-session-request'), '1');
 });
 
+test('a whole-tab load without a token keeps the stand-alone install flow', async () => {
+  const r = await go('/app?' + q({ hmac: 'x' }), { headers: { 'Sec-Fetch-Dest': 'document' } });
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get('location'), `/auth?shop=${SHOP}`);
+});
+
 test('a stale token during install gets a fresh one instead of failing', async () => {
   exchangeFails = true;
   const r = await go('/app?' + q({ id_token: idToken() }));

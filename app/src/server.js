@@ -634,7 +634,9 @@ export function createApp(cfg = defaultConfig) {
     req.idShop = tok ? shopify.verifyIdToken(cfg, tok) : null;
     req.idToken = req.idShop ? tok : null;
     const host = url.searchParams.get('host');
-    req.embedded = !!req.idShop || !!host || url.searchParams.get('embedded') === '1' || req.headers['sec-fetch-dest'] === 'iframe';
+    // A whole-tab load with no token is the stand-alone app (e.g. before the app is set to embedded in Shopify).
+    const topLevel = req.headers['sec-fetch-dest'] === 'document';
+    req.embedded = !!req.idShop || (!topLevel && (!!host || url.searchParams.get('embedded') === '1' || req.headers['sec-fetch-dest'] === 'iframe'));
     if (!req.embedded) return;
     const qShop = shopFromQuery(req);
     res.embedShop = req.idShop || qShop;
