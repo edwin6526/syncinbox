@@ -4,15 +4,40 @@
       <stop offset="0" stop-color="#00956f"/>
       <stop offset="1" stop-color="#006b50"/>
     </linearGradient>
+    <!-- the cat's shapes, drawn twice: once wide in the background colour (a gap around the cat), once in colour -->
+    <g id="cat">
+      <path d="M445,440 C365,445 350,545 405,610" fill="none" stroke-width="38" stroke-linecap="round"/>
+      <circle cx="738" cy="352" r="92"/>
+      <path d="M662,310 L672,222 L728,272 Z" stroke-width="22" stroke-linejoin="round"/>
+      <path d="M752,268 L812,226 L818,316 Z" stroke-width="22" stroke-linejoin="round"/>
+      <ellipse cx="700" cy="484" rx="34" ry="26"/>
+      <ellipse cx="782" cy="480" rx="34" ry="26"/>
+    </g>
   </defs>
   <rect width="1200" height="1200" fill="url(#bg)"/>
-  <!-- inbox (same glyph as the website logo), centered, 24-unit grid scaled ×27 -->
-  <g transform="translate(276 276) scale(27)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- inbox (same glyph as the website logo) -->
+  <g transform="translate(312 400) scale(24)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M22 12h-6l-2 3h-4l-2-3H2"/>
     <path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/>
   </g>
-  <!-- the caught exception: amber badge -->
-  <circle cx="872" cy="372" r="118" fill="#fbbf24" stroke="url(#bg)" stroke-width="36"/>
-  <rect x="860" y="306" width="24" height="88" rx="12" fill="#3a2c07"/>
-  <circle cx="872" cy="430" r="15" fill="#3a2c07"/>
+  <!-- cat lying on the box -->
+  <use href="#cat" fill="url(#bg)" stroke="url(#bg)" stroke-width="40" stroke-linejoin="round" stroke-linecap="round"/>
+  <use href="#cat" fill="#fbbf24" stroke="#fbbf24"/>
+  <path d="M430,474 V413 A63,63 0 0 1 493,350 H668 A63,63 0 0 1 731,413 V474 Z" fill="#fbbf24"/>
+  <circle cx="738" cy="352" r="92" fill="#fbbf24"/>
+  <!-- stripes -->
+  <path d="M520,352 Q532,385 520,412 M575,350 Q588,388 575,420 M630,350 Q642,385 630,412" fill="none" stroke="#e39a00" stroke-width="16" stroke-linecap="round"/>
+  <!-- inner ears -->
+  <path d="M678,292 L684,252 L708,276 Z M770,274 L800,254 L802,296 Z" fill="#f6a5a0"/>
+  <!-- sleepy face -->
+  <g fill="none" stroke="#3a2c07" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M688,350 Q704,366 720,350"/>
+    <path d="M758,350 Q774,366 790,350"/>
+    <path d="M726,394 Q739,406 739,392 Q739,406 752,394"/>
+  </g>
+  <path d="M730,376 H748 L739,386 Z" fill="#c2553f" stroke="#c2553f" stroke-width="6" stroke-linejoin="round"/>
+  <circle cx="686" cy="382" r="13" fill="#f6a5a0" opacity=".8"/>
+  <circle cx="792" cy="382" r="13" fill="#f6a5a0" opacity=".8"/>
+  <!-- toe lines -->
+  <path d="M690,490 V500 M710,490 V500 M772,486 V496 M792,486 V496" stroke="#e39a00" stroke-width="7" stroke-linecap="round"/>
 </svg>
