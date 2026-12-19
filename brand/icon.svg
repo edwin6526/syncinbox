@@ -4,40 +4,52 @@
       <stop offset="0" stop-color="#00956f"/>
       <stop offset="1" stop-color="#006b50"/>
     </linearGradient>
-    <!-- the cat's shapes, drawn twice: once wide in the background colour (a gap around the cat), once in colour -->
-    <g id="cat">
-      <path d="M445,440 C365,445 350,545 405,610" fill="none" stroke-width="38" stroke-linecap="round"/>
-      <circle cx="738" cy="352" r="92"/>
-      <path d="M662,310 L672,222 L728,272 Z" stroke-width="22" stroke-linejoin="round"/>
-      <path d="M752,268 L812,226 L818,316 Z" stroke-width="22" stroke-linejoin="round"/>
-      <ellipse cx="700" cy="484" rx="34" ry="26"/>
-      <ellipse cx="782" cy="480" rx="34" ry="26"/>
-    </g>
   </defs>
   <rect width="1200" height="1200" fill="url(#bg)"/>
-  <!-- inbox (same glyph as the website logo) -->
-  <g transform="translate(312 400) scale(24)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M22 12h-6l-2 3h-4l-2-3H2"/>
-    <path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/>
+
+  <!-- the box: the inbox glyph, filled white -->
+  <g transform="translate(312 450) scale(24)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+    <path d="M22 12h-6l-2 3h-4l-2-3H2" fill="none" stroke="#007a5c" stroke-width="1.6"/>
   </g>
-  <!-- cat lying on the box -->
-  <use href="#cat" fill="url(#bg)" stroke="url(#bg)" stroke-width="40" stroke-linejoin="round" stroke-linecap="round"/>
-  <use href="#cat" fill="#fbbf24" stroke="#fbbf24"/>
-  <path d="M430,474 V413 A63,63 0 0 1 493,350 H668 A63,63 0 0 1 731,413 V474 Z" fill="#fbbf24"/>
-  <circle cx="738" cy="352" r="92" fill="#fbbf24"/>
-  <!-- stripes -->
-  <path d="M520,352 Q532,385 520,412 M575,350 Q588,388 575,420 M630,350 Q642,385 630,412" fill="none" stroke="#e39a00" stroke-width="16" stroke-linecap="round"/>
-  <!-- inner ears -->
-  <path d="M678,292 L684,252 L708,276 Z M770,274 L800,254 L802,296 Z" fill="#f6a5a0"/>
-  <!-- sleepy face -->
-  <g fill="none" stroke="#3a2c07" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M688,350 Q704,366 720,350"/>
-    <path d="M758,350 Q774,366 790,350"/>
-    <path d="M726,394 Q739,406 739,392 Q739,406 752,394"/>
+
+  <!-- open flaps -->
+  <path d="M500,560 L268,520 L318,468 L530,500 Z" fill="#e4eee8" stroke="#ffffff" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M700,560 L932,520 L882,468 L670,500 Z" fill="#e4eee8" stroke="#ffffff" stroke-width="14" stroke-linejoin="round"/>
+
+  <!-- shadow under the chin, so the white chin reads against the white box -->
+  <ellipse cx="600" cy="604" rx="168" ry="26" fill="#cfe0d7"/>
+  <!-- cat head poking out, chin resting on the box -->
+  <g stroke-linejoin="round">
+    <!-- ears -->
+    <path d="M452,410 L478,268 L572,350 Z" fill="#8c7b69" stroke="#8c7b69" stroke-width="26"/>
+    <path d="M748,410 L722,268 L628,350 Z" fill="#8c7b69" stroke="#8c7b69" stroke-width="26"/>
+    <path d="M488,360 L498,306 L538,342 Z" fill="#f3b3ad" stroke="#f3b3ad" stroke-width="10"/>
+    <path d="M712,360 L702,306 L662,342 Z" fill="#f3b3ad" stroke="#f3b3ad" stroke-width="10"/>
+    <!-- head -->
+    <ellipse cx="600" cy="458" rx="196" ry="136" fill="#8c7b69"/>
+    <!-- white muzzle, chin and blaze -->
+    <path d="M600,372 C628,420 642,438 690,452 C770,470 790,540 744,574 C700,606 640,604 600,600 C560,604 500,606 456,574 C410,540 430,470 510,452 C558,438 572,420 600,372 Z" fill="#fbfaf7" stroke="#e2dbd2" stroke-width="6"/>
+    <!-- tabby stripes -->
+    <g fill="none" stroke="#5a4c40" stroke-width="15" stroke-linecap="round">
+      <path d="M560,336 Q566,362 556,384"/>
+      <path d="M640,336 Q634,362 644,384"/>
+      <path d="M600,326 V352"/>
+      <path d="M418,452 Q440,458 456,452 M412,488 Q436,492 452,484"/>
+      <path d="M782,452 Q760,458 744,452 M788,488 Q764,492 748,484"/>
+    </g>
+    <!-- content, squinting eyes -->
+    <g fill="none" stroke="#2f2620" stroke-width="13" stroke-linecap="round">
+      <path d="M494,462 Q526,478 560,466"/>
+      <path d="M706,462 Q674,478 640,466"/>
+      <path d="M582,528 Q592,540 600,530 Q608,540 618,528"/>
+    </g>
+    <!-- nose -->
+    <path d="M584,500 H616 L600,518 Z" fill="#e88e8a" stroke="#e88e8a" stroke-width="8"/>
+    <!-- whiskers -->
+    <g stroke="#d9d3cb" stroke-width="6" stroke-linecap="round">
+      <path d="M520,520 L430,508 M522,538 L436,546"/>
+      <path d="M680,520 L770,508 M678,538 L764,546"/>
+    </g>
   </g>
-  <path d="M730,376 H748 L739,386 Z" fill="#c2553f" stroke="#c2553f" stroke-width="6" stroke-linejoin="round"/>
-  <circle cx="686" cy="382" r="13" fill="#f6a5a0" opacity=".8"/>
-  <circle cx="792" cy="382" r="13" fill="#f6a5a0" opacity=".8"/>
-  <!-- toe lines -->
-  <path d="M690,490 V500 M710,490 V500 M772,486 V496 M792,486 V496" stroke="#e39a00" stroke-width="7" stroke-linecap="round"/>
 </svg>
