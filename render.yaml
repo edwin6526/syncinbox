@@ -11,7 +11,7 @@ services:
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /healthz
-    autoDeploy: true         # every push to main redeploys the app
+    autoDeployTrigger: commit  # every push to main redeploys the app
     disk:
       name: syncinbox-data
       mountPath: /var/data
