@@ -32,7 +32,10 @@ CREATE TABLE IF NOT EXISTS shops (
   plan TEXT,                       -- founding | referral | standard (what Shopify bills)
   pending_plan TEXT,               -- plan waiting for the seller's approval in Shopify
   pending_referred_by TEXT,
-  billing_started_at TEXT
+  billing_started_at TEXT,
+  shop_refresh_token TEXT,         -- Shopify refresh token (encrypted)
+  shop_expires_at INTEGER,         -- when access_token expires (ms)
+  shop_refresh_expires_at INTEGER
 );
 -- Waitlist signups sent from the landing page (or imported from a Formspree CSV export).
 CREATE TABLE IF NOT EXISTS waitlist (
@@ -99,12 +102,13 @@ export function openRepo(dataDir, secret) {
   // Databases made by older versions: add the columns that came later.
   const have = new Set(db.prepare('PRAGMA table_info(shops)').all().map((c) => c.name));
   for (const [col, def] of [['lang', "TEXT NOT NULL DEFAULT 'en'"], ['referral_code', 'TEXT'], ['referred_by', 'TEXT'], ['plan', 'TEXT'],
-    ['pending_plan', 'TEXT'], ['pending_referred_by', 'TEXT'], ['billing_started_at', 'TEXT']]) {
+    ['pending_plan', 'TEXT'], ['pending_referred_by', 'TEXT'], ['billing_started_at', 'TEXT'],
+    ['shop_refresh_token', 'TEXT'], ['shop_expires_at', 'INTEGER'], ['shop_refresh_expires_at', 'INTEGER']]) {
     if (!have.has(col)) db.exec(`ALTER TABLE shops ADD COLUMN ${col} ${def}`);
   }
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS shops_referral_code ON shops (referral_code)');
   const q = (sql) => db.prepare(sql);
-  const TOKEN_COLS = ['access_token', 'qb_access_token', 'qb_refresh_token'];
+  const TOKEN_COLS = ['access_token', 'shop_refresh_token', 'qb_access_token', 'qb_refresh_token'];
 
   const decode = (row) => {
     if (!row) return row;

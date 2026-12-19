@@ -115,10 +115,11 @@ export function createApp(cfg = defaultConfig) {
       return errPage(req, res, 'Install failed', 'The request could not be verified. Please start the install again from Shopify.', 400);
     }
     const tok = await shopify.exchangeCode(cfg, shop, p.get('code'));
-    const info = await shopify.shopInfo(cfg, shop, tok.access_token).catch(() => ({}));
+    const info = await shopify.shopInfo(cfg, shop, tok.access_token).catch((e) => { console.error('[shopInfo]', e.message); return {}; });
     const existing = repo.getShop(shop);
     repo.upsertShop(shop, {
-      access_token: tok.access_token, scope: tok.scope, status: 'active', lang: req.lang,
+      access_token: tok.access_token, shop_refresh_token: tok.refresh_token, shop_expires_at: tok.expires_at, shop_refresh_expires_at: tok.refresh_expires_at,
+      scope: tok.scope, status: 'active', lang: req.lang,
       alert_email: existing?.alert_email || info.email || null,
     });
     repo.log(shop, '-', 'installed', 'App installed');
@@ -134,8 +135,17 @@ export function createApp(cfg = defaultConfig) {
     const used = (Date.now() - Date.parse(shop.billing_started_at)) / 86400_000;
     return Math.max(0, Math.ceil(cfg.billing.trialDays - used));
   };
+  // A store installed before Shopify required expiring tokens: authorize again to get one.
+  const reauthorize = (res, shop, err) => {
+    if (!(err instanceof shopify.ShopifyAuthError) || shop.shop_refresh_token) throw err;
+    console.error(`[reauthorize ${shop.shop}]`, err.message);
+    redirect(res, `/auth?shop=${encodeURIComponent(shop.shop)}`);
+  };
   async function subscribe(res, shop, plan) {
-    const r = await shopify.createSubscription(cfg, shop.shop, shop.access_token, { price: plan.price, plan: plan.plan, trialDays: trialLeft(shop) });
+    let r;
+    try {
+      r = await shopify.createSubscription(cfg, shop.shop, await adapters.shopToken(shop), { price: plan.price, plan: plan.plan, trialDays: trialLeft(shop) });
+    } catch (err) { return reauthorize(res, shop, err); }
     repo.updateShop(shop.shop, { subscription_id: r.appSubscription?.id || shop.subscription_id || null, pending_plan: plan.plan, pending_referred_by: plan.referredBy,
       ...(shop.billing_status === 'active' ? {} : { billing_status: 'pending' }) });
     redirect(res, r.confirmationUrl);
@@ -163,7 +173,8 @@ export function createApp(cfg = defaultConfig) {
   on('GET', '/billing/callback', async (req, res) => {
     const shop = billingShop(req);
     if (!shop) return redirect(res, '/');
-    const sub = await shopify.activeSubscription(cfg, shop.shop, shop.access_token);
+    let sub;
+    try { sub = await shopify.activeSubscription(cfg, shop.shop, await adapters.shopToken(shop)); } catch (err) { return reauthorize(res, shop, err); }
     if (!sub) return page(req, res, 'Billing', V.errorPage('Subscription not active', 'The subscription was not approved. You can try again any time.', req.lang));
     const plan = shop.pending_plan || shop.plan || 'standard';
     const switching = shop.billing_status === 'active' && shop.plan && shop.plan !== plan;
@@ -493,7 +504,7 @@ export function createApp(cfg = defaultConfig) {
     const shop = req.headers['x-shopify-shop-domain'];
     if (shopify.isValidShop(shop)) {
       if (topic === 'app/uninstalled') {
-        repo.updateShop(shop, { status: 'uninstalled', access_token: null, billing_status: 'cancelled' });
+        repo.updateShop(shop, { status: 'uninstalled', access_token: null, shop_refresh_token: null, shop_expires_at: null, billing_status: 'cancelled' });
       } else if (topic === 'shop/redact') {
         repo.deleteShopData(shop);
       }

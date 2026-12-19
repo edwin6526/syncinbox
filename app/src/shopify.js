@@ -31,15 +31,35 @@ export function verifyOAuthQuery(params, secret) {
 // Webhooks carry a base64 HMAC of the raw body.
 export const verifyWebhook = (rawBody, header, secret) => !!header && safeEqual(hmacB64(secret, rawBody), header);
 
-export async function exchangeCode(cfg, shop, code) {
+// Shopify only accepts expiring offline tokens: the access token lasts about an hour and
+// comes with a refresh token that is swapped for a new pair (the old refresh token stops working).
+const tokenFields = (t) => ({
+  access_token: t.access_token,
+  scope: t.scope,
+  refresh_token: t.refresh_token || null,
+  expires_at: t.expires_in ? Date.now() + t.expires_in * 1000 : null,
+  refresh_expires_at: t.refresh_token_expires_in ? Date.now() + t.refresh_token_expires_in * 1000 : null,
+});
+
+async function tokenRequest(shop, body, what) {
   const res = await fetch(`https://${shop}/admin/oauth/access_token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ client_id: cfg.shopify.apiKey, client_secret: cfg.shopify.apiSecret, code }),
+    body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`Shopify token exchange failed (${res.status})`);
-  return res.json(); // { access_token, scope }
+  if (!res.ok) {
+    const why = (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300);
+    const msg = `Shopify ${what} failed (${res.status})${why ? ': ' + why : ''}`;
+    throw res.status === 400 || res.status === 401 || res.status === 403 ? new ShopifyAuthError(msg) : new Error(msg);
+  }
+  return tokenFields(await res.json());
 }
+
+export const exchangeCode = (cfg, shop, code) =>
+  tokenRequest(shop, { client_id: cfg.shopify.apiKey, client_secret: cfg.shopify.apiSecret, code, expiring: 1 }, 'token exchange');
+
+export const refreshAccessToken = (cfg, shop, refreshToken) =>
+  tokenRequest(shop, { client_id: cfg.shopify.apiKey, client_secret: cfg.shopify.apiSecret, grant_type: 'refresh_token', refresh_token: refreshToken }, 'token refresh');
 
 export async function graphql(cfg, shop, token, query, variables = {}) {
   const res = await fetch(`https://${shop}/admin/api/${cfg.shopify.apiVersion}/graphql.json`, {
