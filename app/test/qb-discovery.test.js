@@ -24,3 +24,14 @@ test('ignores a document that points outside Intuit, and survives a failed looku
     assert.equal((await endpoints(cfg('sandbox'))).token_endpoint, 'https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer');
   } finally { globalThis.fetch = real; }
 });
+
+test('QuickBooks errors carry intuit_tid for Intuit support', async () => {
+  const { listEntries } = await import('../src/quickbooks.js');
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url) => (String(url).includes('openid')
+    ? new Response('{}', { status: 500 })
+    : new Response(JSON.stringify({ Fault: { Error: [{ Message: 'Bad request' }] } }), { status: 400, headers: { intuit_tid: '1-abc' } }));
+  try {
+    await assert.rejects(listEntries({ appUrl: 'x', qb: { environment: 'sandbox', minorVersion: 75 } }, '1', 't', '2026-01-01'), /intuit_tid 1-abc/);
+  } finally { globalThis.fetch = real; }
+});

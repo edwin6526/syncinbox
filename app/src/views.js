@@ -39,6 +39,7 @@ h1{font-size:22px;margin:0;display:flex;gap:10px;align-items:center}h2{font-size
 .btn.primary{background:var(--green);border-color:var(--green);color:#fff}.btn.danger{background:var(--red);border-color:var(--red);color:#fff}
 @media(prefers-color-scheme:dark){.btn.primary,.chip[aria-current],.mark{color:#06231a}.btn.danger{color:#2a0707}}
 .btn:focus-visible,.chip:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.sitefoot{margin:28px 0 8px;text-align:center;color:var(--muted);font-size:13px}
 .foot{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 20px;border-top:1px solid var(--line);background:var(--surface2);flex-wrap:wrap;color:var(--muted);font-size:14px}
 .empty{padding:40px 20px;text-align:center;color:var(--muted)}
 .notice{border-radius:12px;padding:12px 16px;margin:0 0 14px;font-weight:600}.notice.err{background:var(--red-bg);color:var(--red)}.notice.ok{background:var(--green-soft);color:var(--green-dark)}.notice.info{background:var(--blue-bg);color:var(--blue)}
@@ -89,6 +90,9 @@ function langMenu(lang, url) {
 // Inside the Shopify admin: App Bridge must be the first script on the page (App Store requirement 2.2.3).
 const appBridge = (apiKey) => apiKey ? `<meta name="shopify-api-key" content="${esc(apiKey)}"><script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script><script src="/static/embed.js" defer></script>` : '';
 
+// Support contact shown on every page (the same address as in the privacy policy).
+export const SUPPORT_EMAIL = 'cyanfeather930329@gmail.com';
+
 export function layout(title, body, { shop, active, flash, mock, lang = 'en', url = '/app', embedKey = '' } = {}) {
   const T = (k, v) => t(lang, k, v);
   const nav = shop ? `<nav aria-label="${esc(T('Main'))}">
@@ -100,7 +104,9 @@ export function layout(title, body, { shop, active, flash, mock, lang = 'en', ur
 <title>${esc(T(title))} · SyncInbox</title><style>${CSS}</style><script src="/static/lang-menu.js" defer></script></head><body>${adminNav}<div class="wrap">
 <header><a class="logo" href="/app"><span class="mark">${LOGO}</span>SyncInbox</a>${nav}${shop ? `<span class="shopname">${esc(shop)}${mock ? ' · ' + esc(T('demo data')) : ''}</span>` : ''}${langMenu(lang, url)}</header>
 ${flash ? `<p class="notice ${esc(flash.kind)}" role="status">${esc(flashText)}</p>` : ''}
-${body}</div></body></html>`;
+${body}
+<footer class="sitefoot">${esc(T('Need help?'))} <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> · <a href="/privacy" target="_blank" rel="noopener">${esc(T('Privacy policy'))}</a> · <a href="/terms" target="_blank" rel="noopener">${esc(T('Terms of service'))}</a></footer>
+</div></body></html>`;
 }
 
 const btn = (action, label, cls = '') => `<form method="post" action="${esc(action)}"><button class="btn ${cls}" type="submit">${esc(label)}</button></form>`;

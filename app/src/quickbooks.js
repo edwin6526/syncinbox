@@ -49,8 +49,10 @@ async function tokenRequest(cfg, form) {
     },
     body: new URLSearchParams(form),
   });
+  const tid = res.headers.get('intuit_tid');
+  if (!res.ok) console.error(`[qb token] ${res.status} intuit_tid=${tid}`);
   if (res.status === 400 || res.status === 401) throw new BooksAuthError('QuickBooks refused the connection — please reconnect.');
-  if (!res.ok) throw new Error(`QuickBooks token error (${res.status})`);
+  if (!res.ok) throw new Error(`QuickBooks token error (${res.status}${tid ? `, intuit_tid ${tid}` : ''})`);
   const t = await res.json();
   return { accessToken: t.access_token, refreshToken: t.refresh_token, expiresAt: Date.now() + t.expires_in * 1000 };
 }
@@ -67,11 +69,14 @@ async function api(cfg, realm, token, method, pathAndQuery, body) {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (res.status === 401) throw new BooksAuthError('QuickBooks access expired — please reconnect.');
+  // intuit_tid identifies the request for Intuit support: log it with every failure.
+  const tid = res.headers.get('intuit_tid');
+  if (res.status === 401) { console.error(`[qb ${method}] 401 intuit_tid=${tid}`); throw new BooksAuthError('QuickBooks access expired — please reconnect.'); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data.Fault) {
     const msg = data.Fault?.Error?.map((e) => e.Detail || e.Message).join('; ') || `HTTP ${res.status}`;
-    throw new Error('QuickBooks: ' + msg);
+    console.error(`[qb ${method}] ${res.status} intuit_tid=${tid}: ${msg}`);
+    throw new Error('QuickBooks: ' + msg + (tid ? ` (intuit_tid ${tid})` : ''));
   }
   return data;
 }

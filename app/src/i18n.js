@@ -146,6 +146,9 @@ const STRINGS = {
   'Loading…': ['載入中…', '読み込み中…', '불러오는 중…', '加载中…'],
   'Opening Shopify to approve the charge…': ['正在開啟 Shopify 確認收費…', 'Shopify で料金を承認する画面を開いています…', '요금 승인을 위해 Shopify를 여는 중…', '正在打开 Shopify 确认收费…'],
   'Continue': ['繼續', '続ける', '계속', '继续'],
+  'Need help?': ['需要協助？', 'お困りですか？', '도움이 필요하신가요?', '需要帮助？'],
+  'Privacy policy': ['隱私權政策', 'プライバシーポリシー', '개인정보 처리방침', '隐私政策'],
+  'Terms of service': ['服務條款', '利用規約', '서비스 약관', '服务条款'],
   // event names (stored as short codes)
   'detected': ['發現異常', '検出', '감지됨', '发现异常'],
   'reopened': ['重新開啟', '再オープン', '다시 열림', '重新打开'],
