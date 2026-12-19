@@ -564,10 +564,10 @@ var SIGNUP_SOURCE=(function(){
   try{if(s)sessionStorage.setItem("si-src",s);else s=sessionStorage.getItem("si-src")||"";}catch(e){}
   return s||"direct";
 })();
-var FORMSPREE_ID="xqpbbpqe";
+var FORMSPREE_ID="xqpbbpqe"; // Formspree form ID
 /* The SyncInbox app's address once it is online (e.g. "https://syncinbox.onrender.com").
    Empty = signups go to Formspree only, and the referral-code field stays hidden. */
-var APP_API_URL="https://syncinbox.onrender.com"; // ← paste your Formspree form ID here, e.g. "xyzabcde"
+var APP_API_URL="https://syncinbox.onrender.com";
 var form=document.getElementById("waitForm"),msg=document.getElementById("formMsg"),submitBtn=document.getElementById("submitBtn");
 var lastMsg=null; // re-shown in the new language when the language changes
 function say(ok,text,raw,vars){lastMsg={ok:ok,text:text,raw:raw,vars:vars};msg.className="msg "+(ok?"ok":"err");msg.textContent=raw?text:t(text,vars);if(!ok)showResult(null);}
