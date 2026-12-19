@@ -35,3 +35,23 @@ test('QuickBooks errors carry intuit_tid for Intuit support', async () => {
     await assert.rejects(listEntries({ appUrl: 'x', qb: { environment: 'sandbox', minorVersion: 75 } }, '1', 't', '2026-01-01'), /intuit_tid 1-abc/);
   } finally { globalThis.fetch = real; }
 });
+
+test('Retry sync posts to each company\'s own "Services" item, or its first service item', async () => {
+  const { createSalesReceipt } = await import('../src/quickbooks.js');
+  const real = globalThis.fetch; const posted = [];
+  const c = { appUrl: 'x', qb: { environment: 'sandbox', minorVersion: 75, itemId: '' } };
+  globalThis.fetch = async (url, opts = {}) => {
+    const u = decodeURIComponent(String(url));
+    if (u.includes('openid')) return new Response('{}', { status: 500 });
+    if (u.includes("Name = 'Services'")) return Response.json({ QueryResponse: u.includes('/company/A/') ? { Item: [{ Id: '7' }] } : {} });
+    if (u.includes("Type = 'Service'")) return Response.json({ QueryResponse: { Item: [{ Id: '42' }] } });
+    posted.push([u.match(/company\/(\w+)/)[1], JSON.parse(opts.body).Line[0].SalesItemLineDetail.ItemRef.value]);
+    return Response.json({ SalesReceipt: { Id: '1' } });
+  };
+  try {
+    const order = { name: '#1', created_at: '2026-12-01T00:00:00Z', total_cents: 1000, tax_cents: 0 };
+    await createSalesReceipt(c, 'A', 't', order);
+    await createSalesReceipt(c, 'B', 't', order);
+    assert.deepEqual(posted, [['A', '7'], ['B', '42']]);
+  } finally { globalThis.fetch = real; }
+});

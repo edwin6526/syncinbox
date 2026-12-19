@@ -108,8 +108,25 @@ export async function listEntries(cfg, realm, token, sinceDate) {
   return out;
 }
 
+// The product/service a posted sale goes on. Every company has its own item IDs, so unless QB_ITEM_ID is set
+// (single-company setups), use the company's "Services" item, or else its first active service item.
+const itemCache = new Map();
+export async function salesItemId(cfg, realm, token) {
+  if (cfg.qb.itemId) return cfg.qb.itemId;
+  if (itemCache.has(realm)) return itemCache.get(realm);
+  const find = async (where) => {
+    const q = `select Id from Item where ${where} maxresults 1`;
+    const d = await api(cfg, realm, token, 'GET', `query?query=${encodeURIComponent(q)}`);
+    return d.QueryResponse?.Item?.[0]?.Id || null;
+  };
+  const id = await find("Name = 'Services'") || await find("Type = 'Service' and Active = true");
+  if (!id) throw new Error('Add a product or service in QuickBooks (for example "Services") so SyncInbox can post sales to it.');
+  itemCache.set(realm, id);
+  return id;
+}
+
 export async function createSalesReceipt(cfg, realm, token, order) {
-  if (!cfg.qb.itemId) throw new Error('Set QB_ITEM_ID (the QuickBooks product/service to post Shopify sales to) before using Retry sync.');
+  const itemId = await salesItemId(cfg, realm, token);
   const netCents = order.total_cents - order.tax_cents;
   const body = {
     DocNumber: String(order.name).replace(/^#/, '').slice(0, 21),
@@ -119,7 +136,7 @@ export async function createSalesReceipt(cfg, realm, token, order) {
       DetailType: 'SalesItemLineDetail',
       Amount: netCents / 100,
       Description: `Shopify order ${order.name}`,
-      SalesItemLineDetail: { ItemRef: { value: cfg.qb.itemId } },
+      SalesItemLineDetail: { ItemRef: { value: itemId } },
     }],
     // Companies on QuickBooks automated sales tax may recalculate this; verify in a sandbox first.
     TxnTaxDetail: { TotalTax: order.tax_cents / 100 },

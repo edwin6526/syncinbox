@@ -74,10 +74,8 @@ B 如果已經在付 US$29，系統會寄 email 通知他，他在設定頁按�
 3. 在 app 的 **Development** 設定（Keys & credentials）：
    - Redirect URI 填 `你的APP網址/qb/callback`
    - 拿到 **Client ID**、**Client Secret**，填到 Render 的 `QB_CLIENT_ID`、`QB_CLIENT_SECRET`。
-4. **`QB_ITEM_ID`**：這是「重新同步」補記訂單時用的商品／服務項目。
-   - 在 sandbox 公司的 QuickBooks 裡（Sales → Products and services）建一個服務項目，例如「Shopify sales」。
-   - 查它的 ID：在 Intuit 開發者網站的 **API Explorer** 用 sandbox 公司執行 `select Id, Name from Item`，找到剛建的那筆，把 Id 填到 Render 的 `QB_ITEM_ID`。
-5. Render 存檔重新部署後，打開 `你的APP網址/`，紅字應該消失，只剩「Install SyncInbox」的輸入框。
+4. **`QB_ITEM_ID`**：**留空就好**。「重新同步」補記訂單時，會自動用每家公司的「Services」商品（沒有的話用第一個服務項目）。只有想強制指定某個商品編號時才填。
+5. Render 存檔重新部署後，打開 `你的APP網址/`，紅字應該消失，只剩「Install SyncInbox」的說明和前往 App Store 的按鈕。
 
 ---
 
