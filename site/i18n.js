@@ -15,6 +15,12 @@ languages: [
   {"code": "zh-Hans", "name": "简体中文", "sub": "Simplified Chinese"}
 ],
 page: {
+  "<strong>Share your own code</strong> — once a seller who used it subscribes, you pay US$26/month": {
+    "zh-Hant": "<strong>分享你自己的推薦碼</strong>：有賣家用它訂閱後，你每月只要 US$26",
+    "ja": "<strong>自分のコードをシェア</strong> — それを使ったセラーが購読すると、あなたは月額 US$26",
+    "ko": "<strong>내 코드 공유하기</strong> — 내 코드를 쓴 판매자가 구독하면 월 US$26",
+    "zh-Hans": "<strong>分享你自己的推荐码</strong>：有卖家用它订阅后，你每月只要 US$26"
+  },
   "Your Shopify store address (optional)": {
     "zh-Hant": "你的 Shopify 商店網址（選填）",
     "ja": "Shopify ストアのアドレス（任意）",
@@ -411,17 +417,17 @@ page: {
     "ko": "Shopify를 통해 결제, 카드를 따로 등록할 필요 없음",
     "zh-Hans": "通过 Shopify 收费——不用另外设置信用卡"
   },
-  "Founding price: US$19/month": {
-    "zh-Hant": "創始會員價：US$19／月",
-    "ja": "創設メンバー価格：月額 US$19",
-    "ko": "창립 멤버 가격: 월 US$19",
-    "zh-Hans": "创始会员价：US$19／月"
+  "Founding price: US$16/month": {
+    "zh-Hant": "創始會員價：US$16／月",
+    "ja": "創設メンバー価格：月額 US$16",
+    "ko": "창립 멤버 가격: 월 US$16",
+    "zh-Hans": "创始会员价：US$16／月"
   },
-  "The first 20 sellers on the waitlist keep US$19/month for as long as they stay subscribed. No payment now.": {
-    "zh-Hant": "等候名單上的前 20 位賣家，只要持續訂閱就一直是 US$19／月。現在不用付款。",
-    "ja": "ウェイトリストの先着 20 名は、購読を続ける限り月額 US$19 のままです。今は支払い不要です。",
-    "ko": "대기자 명단 선착순 20명은 구독을 유지하는 동안 월 US$19가 유지됩니다. 지금은 결제하지 않습니다.",
-    "zh-Hans": "等候名单上的前 20 位卖家，只要持续订阅就一直是 US$19／月。现在不用付款。"
+  "The first 20 sellers on the waitlist keep US$16/month for as long as they stay subscribed. No payment now.": {
+    "zh-Hant": "等候名單上的前 20 位賣家，只要持續訂閱就一直是 US$16／月。現在不用付款。",
+    "ja": "ウェイトリストの先着 20 名は、購読を続ける限り月額 US$16 のままです。今は支払い不要です。",
+    "ko": "대기자 명단 선착순 20명은 구독을 유지하는 동안 월 US$16가 유지됩니다. 지금은 결제하지 않습니다.",
+    "zh-Hans": "等候名单上的前 20 位卖家，只要持续订阅就一直是 US$16／月。现在不用付款。"
   },
   "Join the waitlist": {
     "zh-Hant": "加入等候名單",
@@ -653,11 +659,11 @@ ui: {
     "ko": "이 연결에서 등록이 너무 많습니다. 몇 분 후 다시 시도해 주세요.",
     "zh-Hans": "你的网络提交了太多次登记，请几分钟后再试。"
   },
-  "Share it: sellers who use your code pay US${price}/month instead of US$29.": {
-    "zh-Hant": "分享出去：使用你推薦碼的賣家每月只要 US${price}，不是 US$29。",
-    "ja": "シェアしましょう：あなたのコードを使ったセラーは月額 US$29 ではなく US${price} になります。",
-    "ko": "공유하세요: 내 코드를 쓴 판매자는 월 US$29 대신 US${price}를 냅니다.",
-    "zh-Hans": "分享出去：使用你推荐码的卖家每月只要 US${price}，不是 US$29。"
+  "Share it: sellers who use your code pay US${price}/month instead of US$29. Once one of them subscribes, your own price drops to US${referrer}/month.": {
+    "zh-Hant": "分享出去：使用你推薦碼的賣家每月只要 US${price}，不是 US$29。只要其中一位訂閱，你自己的月費就降到 US${referrer}。",
+    "ja": "シェアしましょう：あなたのコードを使ったセラーは月額 US$29 ではなく US${price} になります。そのうち 1 人が購読すると、あなたの月額は US${referrer} に下がります。",
+    "ko": "공유하세요: 내 코드를 쓴 판매자는 월 US$29 대신 US${price}를 냅니다. 그중 한 명이 구독하면 내 월 요금이 US${referrer}로 내려갑니다.",
+    "zh-Hans": "分享出去：使用你推荐码的卖家每月只要 US${price}，不是 US$29。只要其中一位订阅，你自己的月费就降到 US${referrer}。"
   },
   "Copy link": {
     "zh-Hant": "複製連結",

@@ -1,16 +1,22 @@
 // Plans, referral codes and store addresses. Pure functions, no I/O, so they are easy to test.
 import { randomInt } from 'node:crypto';
 
-// Lowest price wins: founding US$19 < referral US$25 < standard US$29.
-export function planFor({ founding, referred }, billing) {
-  if (founding) return { plan: 'founding', price: billing.foundingPrice };
-  if (referred) return { plan: 'referral', price: billing.referralPrice };
-  return { plan: 'standard', price: billing.price };
+// Every price a store qualifies for; the lowest wins (ties: the order below).
+// Defaults: founding US$16, referral (used a code) US$25, referrer (their code was used) US$26, standard US$29.
+export function planFor({ founding, referred, referrer }, billing) {
+  const options = [
+    founding && { plan: 'founding', price: billing.foundingPrice },
+    referred && { plan: 'referral', price: billing.referralPrice },
+    referrer && { plan: 'referrer', price: billing.referrerPrice },
+    { plan: 'standard', price: billing.price },
+  ].filter(Boolean);
+  return options.reduce((best, o) => (o.price < best.price ? o : best));
 }
 
 export const PLAN_NAMES = {
   founding: 'SyncInbox — founding member',
   referral: 'SyncInbox — referred',
+  referrer: 'SyncInbox — referrer',
   standard: 'SyncInbox',
 };
 

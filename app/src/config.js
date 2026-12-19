@@ -40,10 +40,11 @@ export const config = {
     required: e.BILLING_REQUIRED !== '0',
     test: e.BILLING_TEST !== '0',         // test charges until you set BILLING_TEST=0
     price: num(e.PRICE_USD, 29),
-    foundingPrice: num(e.FOUNDING_PRICE_USD, 19),
+    foundingPrice: num(e.FOUNDING_PRICE_USD, 16),
     foundingList: list(e.FOUNDING_EMAILS), // extra founding members by hand: emails or myshopify domains
     foundingLimit: num(e.FOUNDING_LIMIT, 20), // the first N people on the waitlist get the founding price
     referralPrice: num(e.REFERRAL_PRICE_USD, 25), // price for a store that used another seller's referral code
+    referrerPrice: num(e.REFERRER_PRICE_USD, 26), // price for a store whose code a subscribed store used
     trialDays: num(e.TRIAL_DAYS, 30),
   },
   // The landing page (for referral share links and for accepting waitlist signups from it).

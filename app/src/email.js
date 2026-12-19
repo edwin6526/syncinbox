@@ -53,3 +53,17 @@ export function connectionEmail(cfg, shop, problem) {
     text: `${p}\n\n${t(L, "Until this is fixed, new orders may not reach your books and SyncInbox can't check them.")}\n\n${t(L, 'Fix it here: {url}', { url: `${cfg.appUrl}/app/settings` })}\n`,
   };
 }
+
+/** To seller B when a store that used B's code has subscribed and B can now pay less. */
+export function referrerEmail(cfg, shop, { code, from, to }) {
+  const L = shop.lang || 'en';
+  return {
+    subject: t(L, 'SyncInbox: a seller used your code — your price can drop to US${price}/month', { price: to }),
+    text: [
+      t(L, 'A seller who used your referral code {code} has subscribed to SyncInbox. Thank you!', { code }),
+      t(L, 'Your price can drop from US${from}/month to US${to}/month.', { from, to }),
+      '',
+      t(L, 'Approve the new price here: {url}', { url: `${cfg.appUrl}/app/settings` }),
+    ].join('\n') + '\n',
+  };
+}

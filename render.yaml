@@ -49,10 +49,14 @@ services:
         value: "1"
       - key: TRIAL_DAYS          # free trial: the first 30 days
         value: "30"
-      - key: FOUNDING_LIMIT      # the first N on the waitlist get US$19/month automatically
+      - key: FOUNDING_LIMIT      # the first N on the waitlist get the founding price automatically
         value: "20"
+      - key: FOUNDING_PRICE_USD
+        value: "16"
       - key: REFERRAL_PRICE_USD  # price for a store that used another seller's 4-character code
         value: "25"
+      - key: REFERRER_PRICE_USD  # price for a store whose code was used by a subscribed store
+        value: "26"
       - key: FOUNDING_EMAILS     # optional extra founding stores, on top of the first N
         sync: false
       - key: SITE_URL            # the landing page; share links and the waitlist API's CORS use it

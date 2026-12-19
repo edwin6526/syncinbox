@@ -1,7 +1,8 @@
-// Store address, referral codes (US$25), founding places (US$19), the waitlist API and the owner stats page.
+// Store address, referral codes (US$25 for the one who uses a code, US$26 for the one whose code was used),
+// founding places (US$16), the waitlist API and the owner stats page.
 import { test, before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, readdirSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -13,14 +14,24 @@ import { sign } from '../src/web.js';
 import { planFor, normalizeCode, normalizeStore, newCode, CODE_RE } from '../src/pricing.js';
 import { decidePlan, codeProblem } from '../src/plans.js';
 
-const billing = { ...config.billing, price: 29, foundingPrice: 19, referralPrice: 25, foundingLimit: 2, foundingList: [], trialDays: 30, required: true, test: true };
+const billing = { ...config.billing, price: 29, foundingPrice: 16, referralPrice: 25, referrerPrice: 26, foundingLimit: 2, foundingList: [], trialDays: 30, required: true, test: true };
 const tmp = () => mkdtempSync(path.join(tmpdir(), 'syncinbox-ref-'));
 
 // ---------- pure functions ----------
-test('plan prices: founding 19 beats referral 25 beats standard 29', () => {
-  assert.deepEqual(planFor({ founding: true, referred: true }, billing), { plan: 'founding', price: 19 });
-  assert.deepEqual(planFor({ founding: false, referred: true }, billing), { plan: 'referral', price: 25 });
-  assert.deepEqual(planFor({ founding: false, referred: false }, billing), { plan: 'standard', price: 29 });
+test('plan prices: founding 16 < referral 25 < referrer 26 < standard 29; the lowest wins', () => {
+  assert.deepEqual(planFor({ founding: true, referred: true, referrer: true }, billing), { plan: 'founding', price: 16 });
+  assert.deepEqual(planFor({ referred: true, referrer: true }, billing), { plan: 'referral', price: 25 });
+  assert.deepEqual(planFor({ referrer: true }, billing), { plan: 'referrer', price: 26 });
+  assert.deepEqual(planFor({}, billing), { plan: 'standard', price: 29 });
+  // if the prices are changed later, the lowest still wins
+  assert.equal(planFor({ referred: true, referrer: true }, { ...billing, referrerPrice: 20 }).plan, 'referrer');
+});
+
+test('defaults: founding US$16, referral US$25, referrer US$26, standard US$29', () => {
+  const b = config.billing;
+  if (!process.env.FOUNDING_PRICE_USD) assert.equal(b.foundingPrice, 16);
+  if (!process.env.REFERRER_PRICE_USD) assert.equal(b.referrerPrice, 26);
+  if (!process.env.REFERRAL_PRICE_USD) assert.equal(b.referralPrice, 25);
 });
 
 test('referral codes are 4 characters with no look-alikes', () => {
@@ -57,11 +68,11 @@ describe('decidePlan', () => {
     assert.equal(third.plan, 'standard'); assert.equal(third.price, 29); assert.equal(third.position, 3);
   });
 
-  test("B's code gives A US$25; founding keeps US$19 even with a code", () => {
+  test("B's code gives A US$25; founding keeps US$16 even with a code", () => {
     const b = codeOf('first@a.com');
     const a = decidePlan(repo, cfg, { shop: 'third.myshopify.com' }, { code: b.toLowerCase() });
     assert.deepEqual([a.plan, a.price, a.referredBy], ['referral', 25, b]);
-    assert.equal(decidePlan(repo, cfg, { shop: 'first.myshopify.com' }, { code: codeOf('third@a.com') }).price, 19);
+    assert.equal(decidePlan(repo, cfg, { shop: 'first.myshopify.com' }, { code: codeOf('third@a.com') }).price, 16);
   });
 
   test('a code used before keeps applying every month', () => {
@@ -75,6 +86,26 @@ describe('decidePlan', () => {
     assert.match(codeProblem(repo, codeOf('third@a.com'), { shop: 'third.myshopify.com' }), /own referral code/);
     assert.match(codeProblem(repo, codeOf('second@a.com'), { email: 'SECOND@a.com' }), /own referral code/);
     assert.equal(decidePlan(repo, cfg, { shop: 'third.myshopify.com' }, { code: codeOf('third@a.com') }).plan, 'standard');
+  });
+
+  test("B pays US$26 once a store that used B's code is installed and subscribed", () => {
+    const b = codeOf('third@a.com');
+    const shopB = { shop: 'third.myshopify.com' };
+    // only on the waitlist with B's code: not yet
+    repo.addWaitlist({ email: 'friend@a.com', referred_by: b });
+    assert.equal(decidePlan(repo, cfg, shopB).price, 29);
+    // installed but not subscribed: not yet
+    repo.upsertShop('friend.myshopify.com', { access_token: 't', status: 'active', referred_by: b, billing_status: 'pending' });
+    assert.equal(decidePlan(repo, cfg, shopB).price, 29);
+    // subscribed (trial counts): yes
+    repo.updateShop('friend.myshopify.com', { billing_status: 'active' });
+    const p = decidePlan(repo, cfg, shopB);
+    assert.deepEqual([p.plan, p.price, p.referrals], ['referrer', 26, 1]);
+    // a code B used themselves still wins at US$25
+    assert.equal(decidePlan(repo, cfg, shopB, { code: codeOf('first@a.com') }).price, 25);
+    // uninstalled: no longer counts for a new decision
+    repo.updateShop('friend.myshopify.com', { status: 'uninstalled' });
+    assert.equal(decidePlan(repo, cfg, shopB).price, 29);
   });
 
   test('manual FOUNDING_EMAILS list still works', () => {
@@ -120,7 +151,7 @@ describe('waitlist API and owner stats (demo mode)', () => {
     assert.equal(res.headers.get('access-control-allow-origin'), 'https://site.example');
     const j = await res.json();
     assert.match(j.code, CODE_RE);
-    assert.equal(j.position, 4); assert.equal(j.founding, true); assert.equal(j.price, 19);
+    assert.equal(j.position, 4); assert.equal(j.founding, true); assert.equal(j.price, 16);
     assert.equal(j.shareUrl, `https://site.example/?code=${j.code}`);
     const w = app.ctx.repo.waitlistAll().find((x) => x.email === 'new@seller.com');
     assert.equal(w.store, 'new-seller.myshopify.com'); assert.equal(w.page_language, 'zh-Hant');
@@ -203,7 +234,7 @@ describe('waitlist API and owner stats (demo mode)', () => {
 describe('billing with a referral code (Shopify mocked)', () => {
   let app, base, dir, cfg, sent = [];
   const realFetch = globalThis.fetch;
-  const SHOP = 'buyer.myshopify.com';
+  const SHOP = 'buyer.myshopify.com', B = 'seller-b.myshopify.com';
   before(async () => {
     dir = tmp();
     cfg = { ...config, mock: false, sessionSecret: 's'.repeat(40), dataDir: dir, appUrl: 'http://127.0.0.1:0', adminToken: 'owner-password-123456',
@@ -214,6 +245,8 @@ describe('billing with a referral code (Shopify mocked)', () => {
     const repo = app.ctx.repo;
     repo.addWaitlist({ email: 'early@x.com', created_at: '2026-11-01T00:00:00Z' }); // takes the only founding place
     repo.upsertShop(SHOP, { access_token: 't', status: 'active', alert_email: 'buyer@x.com' });
+    // Seller B: installed, paying US$29, code BBBB
+    repo.upsertShop(B, { access_token: 't', status: 'active', alert_email: 'b@x.com', billing_status: 'active', plan: 'standard', plan_price: 29, referral_code: 'BBBB', billing_started_at: '2026-10-01T00:00:00Z', lang: 'zh-Hant' });
     globalThis.fetch = async (url, opts) => {
       if (!String(url).includes('myshopify.com')) return realFetch(url, opts);
       const body = JSON.parse(opts.body); sent.push(body);
@@ -224,9 +257,9 @@ describe('billing with a referral code (Shopify mocked)', () => {
     };
   });
   after(() => { globalThis.fetch = realFetch; app.server.close(); rmSync(dir, { recursive: true, force: true }); });
-  const cookie = () => `si_session=${encodeURIComponent(sign(cfg.sessionSecret, SHOP))}`;
-  const req = (p, body) => realFetch(base + p, { method: body === undefined ? 'GET' : 'POST', redirect: 'manual', body,
-    headers: { Cookie: cookie(), Origin: base, 'Content-Type': 'application/x-www-form-urlencoded' } });
+  const cookie = (shop = SHOP) => `si_session=${encodeURIComponent(sign(cfg.sessionSecret, shop))}`;
+  const req = (p, body, shop = SHOP) => realFetch(base + p, { method: body === undefined ? 'GET' : 'POST', redirect: 'manual', body,
+    headers: { Cookie: cookie(shop), Origin: base, 'Content-Type': 'application/x-www-form-urlencoded' } });
 
   test('the plan page offers a code box at US$29', async () => {
     const html = await (await req('/billing/start')).text();
@@ -250,6 +283,36 @@ describe('billing with a referral code (Shopify mocked)', () => {
     const s = app.ctx.repo.getShop(SHOP);
     assert.deepEqual([s.billing_status, s.plan, s.plan_price, s.referred_by], ['active', 'referral', 25, code]);
     assert.match(s.referral_code, CODE_RE); // and now the buyer has a code to share too
+  });
+
+  test("A uses B's code: A pays US$25, B is emailed and can lower to US$26 in Settings", async () => {
+    const before = sent.length;
+    app.ctx.repo.updateShop(SHOP, { billing_status: 'none', billing_started_at: null, plan: null, plan_price: null, referred_by: null });
+    await req('/billing/start', 'code=bbbb');
+    assert.match(JSON.stringify(sent.at(-1).variables.lineItems), /"amount":25\b/);
+    await req('/billing/callback');
+    assert.equal(app.ctx.repo.getShop(SHOP).referred_by, 'BBBB');
+    // B gets an email in B's language
+    const box = path.join(dir, 'outbox');
+    const mails = existsSync(box) ? readdirSync(box).map((f) => readFileSync(path.join(box, f), 'utf8')).filter((m) => m.includes('To: b@x.com')) : [];
+    assert.equal(mails.length, 1);
+    assert.match(mails[0], /US\$29 降到 US\$26/);
+    assert.match(mails[0], /\/app\/settings/);
+    // B's settings offer the lower price
+    const html = await (await req('/app/settings', undefined, B)).text();
+    assert.match(html, /US\$26/); assert.match(html, /action="\/app\/plan\/update"/);
+    // B approves: Shopify is asked for US$26, and after approval B is on the referrer plan
+    const r = await req('/app/plan/update', '', B);
+    assert.equal(r.headers.get('location'), 'https://buyer.myshopify.com/confirm');
+    const v = sent.at(-1).variables;
+    assert.equal(v.name, 'SyncInbox — referrer'); assert.match(JSON.stringify(v.lineItems), /"amount":26\b/);
+    assert.ok(v.trialDays === 0, 'B already used the free trial'); // started 2026-10-01
+    await req('/billing/callback', undefined, B);
+    const b = app.ctx.repo.getShop(B);
+    assert.deepEqual([b.plan, b.plan_price], ['referrer', 26]);
+    assert.ok(sent.length > before);
+    // nothing more to offer now
+    assert.doesNotMatch(await (await req('/app/settings', undefined, B)).text(), /action="\/app\/plan\/update"/);
   });
 
   test('owner page needs the password', async () => {

@@ -17,6 +17,7 @@ import { t, tx, normLang, fromAcceptLanguage } from './i18n.js';
 import { decidePlan, codeProblem } from './plans.js';
 import { normalizeCode, normalizeStore, normalizeEmail } from './pricing.js';
 import { parseCsv } from './util.js';
+import { sendEmail, referrerEmail } from './email.js';
 
 const LANG_MENU_JS = readFileSync(new URL('../public/lang-menu.js', import.meta.url));
 
@@ -125,7 +126,7 @@ export function createApp(cfg = defaultConfig) {
   });
 
   // ---- billing (Shopify collects the subscription) ----
-  const priceOf = (plan) => ({ founding: cfg.billing.foundingPrice, referral: cfg.billing.referralPrice, standard: cfg.billing.price }[plan] ?? cfg.billing.price);
+  const priceOf = (plan) => ({ founding: cfg.billing.foundingPrice, referral: cfg.billing.referralPrice, referrer: cfg.billing.referrerPrice, standard: cfg.billing.price }[plan] ?? cfg.billing.price);
   const billingShop = (req) => { const name = session(req); return name ? repo.getShop(name) : null; };
   // Free days left: a new store gets the full trial; a store that switches plans keeps only what is left.
   const trialLeft = (shop) => {
@@ -145,7 +146,7 @@ export function createApp(cfg = defaultConfig) {
     if (!shop) return redirect(res, '/');
     const plan = decidePlan(repo, cfg, shop);
     page(req, res, 'Billing', V.billingPage(plan, { lang: req.lang, trialDays: trialLeft(shop), referralPrice: cfg.billing.referralPrice,
-      standardPrice: cfg.billing.price, codeAllowed: plan.plan === 'standard' }));
+      standardPrice: cfg.billing.price, codeAllowed: plan.plan === 'standard' || plan.plan === 'referrer' }));
   });
 
   on('POST', '/billing/start', async (req, res) => {
@@ -170,6 +171,8 @@ export function createApp(cfg = defaultConfig) {
       referred_by: shop.pending_referred_by || shop.referred_by || null, pending_plan: null, pending_referred_by: null,
       billing_started_at: shop.billing_started_at || new Date().toISOString() });
     repo.ensureShopCode(shop.shop);
+    const usedCode = shop.pending_referred_by || shop.referred_by;
+    if (usedCode && !shop.billing_started_at) await notifyReferrer(usedCode, shop.shop);
     if (switching) { repo.log(shop.shop, '-', 'plan-changed', `${shop.plan} → ${plan}`); return back(res, 'ok', { key: 'Your price is now US${price}/month.', vars: { price: priceOf(plan) } }, '/app/settings'); }
     back(res, 'ok', 'Subscription active. Next: connect QuickBooks.', '/app');
   });
@@ -303,7 +306,7 @@ export function createApp(cfg = defaultConfig) {
     repo.ensureShopCode(shop.shop);
     const fresh = repo.getShop(shop.shop);
     page(req, res, 'Settings', V.settingsPage(fresh, { mock: cfg.mock, price: cfg.billing.price, lang: req.lang, plan: currentPlan(fresh),
-      siteUrl: cfg.siteUrl, referralPrice: cfg.billing.referralPrice }), { shop: shop.shop, active: 'settings' });
+      siteUrl: cfg.siteUrl, referralPrice: cfg.billing.referralPrice, referrerPrice: cfg.billing.referrerPrice, better: betterPlan(fresh) }), { shop: shop.shop, active: 'settings' });
   });
   on('POST', '/app/settings', async (req, res) => {
     const shop = await requireShop(req, res); if (!shop) return;
@@ -321,6 +324,32 @@ export function createApp(cfg = defaultConfig) {
     return cfg.mock && shop.plan ? { plan: shop.plan, price: priceOf(shop.plan), referredBy: shop.referred_by } : p;
   }
 
+  // B's code was used by a store that just subscribed: if B is paying more than the referrer price, tell B.
+  async function notifyReferrer(code, fromShop) {
+    const b = repo.shopForCode(code);
+    if (!b || b.shop === fromShop || b.status !== 'active' || b.billing_status !== 'active') return;
+    const now = currentPlan(b), next = decidePlan(repo, cfg, b);
+    if (next.price >= now.price) return;
+    repo.log(b.shop, '-', 'price-drop-offered', `${now.price} → ${next.price}`);
+    if (b.alert_email) await sendEmail(cfg, { to: b.alert_email, ...referrerEmail(cfg, b, { code, from: now.price, to: next.price }) }).catch(() => {});
+  }
+  // A lower price the store now qualifies for (e.g. someone used its code), or null.
+  function betterPlan(shop) {
+    const now = currentPlan(shop), next = decidePlan(repo, cfg, shop);
+    return next.price < now.price ? next : null;
+  }
+  on('POST', '/app/plan/update', async (req, res) => {
+    const shop = await requireShop(req, res); if (!shop) return;
+    const next = betterPlan(shop);
+    if (!next) return back(res, 'info', 'You already have the lowest price you qualify for.', '/app/settings');
+    if (cfg.mock || !cfg.billing.required) {
+      repo.updateShop(shop.shop, { plan: next.plan, plan_price: next.price, referred_by: next.referredBy || shop.referred_by || null });
+      repo.log(shop.shop, '-', 'plan-changed', `${currentPlan(shop).plan} → ${next.plan}`);
+      return back(res, 'ok', { key: 'Your price is now US${price}/month.', vars: { price: next.price } }, '/app/settings');
+    }
+    await subscribe(res, shop, next); // Shopify asks the seller to approve the lower price
+  });
+
   on('POST', '/app/referral', async (req, res) => {
     const shop = await requireShop(req, res); if (!shop) return;
     const code = (new URLSearchParams((await readBody(req)).toString()).get('code') || '').trim();
@@ -332,6 +361,7 @@ export function createApp(cfg = defaultConfig) {
     if (cfg.mock || !cfg.billing.required) {
       repo.updateShop(shop.shop, { plan: 'referral', plan_price: next.price, referred_by: next.referredBy });
       repo.log(shop.shop, '-', 'plan-changed', `${now.plan} → referral (${next.referredBy})`);
+      await notifyReferrer(next.referredBy, shop.shop);
       return back(res, 'ok', { key: 'Your price is now US${price}/month.', vars: { price: next.price } }, '/app/settings');
     }
     await subscribe(res, shop, next); // the seller approves the new price in Shopify
@@ -448,7 +478,7 @@ export function createApp(cfg = defaultConfig) {
       referralsUsed: usedCodes.length, installed: shops.filter((x) => x.status === 'active').length, subscribed: active.length,
       mrr: active.reduce((a, x) => a + Number(x.plan_price ?? priceOf(x.plan)), 0),
       founding: all.filter((w) => founding.has(w.id)).map((w, i) => ({ ...w, position: i + 1, installed: installedAs(w) })),
-      byPlan: count(active.map((x) => ({ founding: 'Founding (US$19)', referral: 'Referral (US$25)', standard: 'Standard (US$29)' }[x.plan] || 'Standard (US$29)'))),
+      byPlan: count(active.map((x) => x.plan || 'standard')), prices: { founding: priceOf('founding'), referral: priceOf('referral'), referrer: priceOf('referrer'), standard: priceOf('standard') },
       topReferrers: count(usedCodes).map(([code, n]) => [owner(code), n]).slice(0, 20),
       bySource: count(all.map((w) => w.source)), byTool: count(all.map((w) => w.accounting_tool)), byOrders: count(all.map((w) => w.orders_per_month)),
       byPay: count(all.map((w) => w.would_pay)), byLang: count(all.map((w) => w.page_language)),

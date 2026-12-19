@@ -186,6 +186,21 @@ export function openRepo(dataDir, secret) {
       const w = q('SELECT email, store FROM waitlist WHERE code = ?').get(code);
       return w ? { email: w.email, shop: w.store } : null;
     },
+    /** How many installed, subscribed stores (trial included) used one of these codes. */
+    payingReferrals(codes, exceptShop = null) {
+      const list = [...new Set(codes.filter(Boolean))];
+      if (!list.length) return 0;
+      return q(`SELECT COUNT(*) AS n FROM shops WHERE referred_by IN (${list.map(() => '?').join(',')}) AND status = 'active' AND billing_status = 'active' AND shop != ?`)
+        .get(...list, exceptShop || '').n;
+    },
+    /** The installed store that owns a code, if it has installed. */
+    shopForCode(code) {
+      const s = q('SELECT * FROM shops WHERE referral_code = ?').get(code);
+      if (s) return s;
+      const w = q('SELECT email, store FROM waitlist WHERE code = ?').get(code);
+      if (!w) return null;
+      return q('SELECT * FROM shops WHERE shop = ? OR lower(alert_email) = ? LIMIT 1').get(w.store || '', w.email) || null;
+    },
     /** A store's own code. A store that was on the waitlist keeps the code it got there. */
     ensureShopCode(shop) {
       const row = q('SELECT referral_code, alert_email FROM shops WHERE shop = ?').get(shop);

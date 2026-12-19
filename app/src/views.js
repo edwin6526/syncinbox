@@ -177,7 +177,7 @@ export function historyPage(order, orderId, exceptions, events, lang = 'en') {
   <p><a class="btn" href="/app">${esc(T('Back to inbox'))}</a></p></div></div>`;
 }
 
-export function settingsPage(shop, { mock, price, lang = 'en', plan = null, siteUrl = '', referralPrice = 25 }) {
+export function settingsPage(shop, { mock, price, lang = 'en', plan = null, siteUrl = '', referralPrice = 25, referrerPrice = 26, better = null }) {
   const T = (k, v) => t(lang, k, v);
   const qbText = mock ? T('Connected (demo data)') : shop.qb_realm_id ? T('Connected · company {id}', { id: shop.qb_realm_id }) : T('Not connected');
   const langName = (LANGS.find((l) => l.code === lang) || LANGS[0]).name;
@@ -197,23 +197,30 @@ export function settingsPage(shop, { mock, price, lang = 'en', plan = null, site
   </form>
   <div class="panel"><h2>QuickBooks</h2><p>${esc(qbText)}</p>${mock ? '' : `<a class="btn" href="/qb/connect">${esc(T(shop.qb_realm_id ? 'Reconnect QuickBooks' : 'Connect QuickBooks'))}</a>`}</div>
   <div class="panel"><h2>${esc(T('Plan'))}</h2><p>${esc(mock ? T('Demo mode — no billing.') : shop.billing_status === 'active' ? T('Active · US${price}/month, billed by Shopify', { price: shop.plan_price ?? price }) : T('Not subscribed'))}</p>
-    ${planLine(shop, plan, lang)}</div>
-  ${referralPanel(shop, plan, { lang, siteUrl, referralPrice, standardPrice: price })}
+    ${planLine(shop, plan, lang)}
+    ${better ? `<form method="post" action="/app/plan/update"><p class="notice ok">${esc(T(WHY[better.plan] || 'You qualify for a lower price.', { code: better.referredBy || '' }))} ${esc(T('Your price can drop to US${price}/month.', { price: better.price }))}</p>
+      <p><button class="btn primary" type="submit">${esc(T('Lower my price to US${price}/month', { price: better.price }))}</button></p>
+      ${mock ? '' : `<p class="meta">${esc(T('Shopify will ask you to approve the new price.'))}</p>`}</form>` : ''}</div>
+  ${referralPanel(shop, plan, { lang, siteUrl, referralPrice, referrerPrice, standardPrice: price })}
   </div>`;
 }
 
-const PLAN_LABEL = { founding: 'Founding member · US${price}/month', referral: 'Referral price · US${price}/month (code {code})', standard: 'Standard · US${price}/month' };
+const PLAN_LABEL = { founding: 'Founding member · US${price}/month', referral: 'Referral price · US${price}/month (code {code})',
+  referrer: 'Referrer price · US${price}/month (a seller used your code)', standard: 'Standard · US${price}/month' };
+const WHY = { founding: "You're one of the first sellers on the waitlist, so you get the founding price.",
+  referral: 'Referral code {code} gives you the referral price.',
+  referrer: 'A seller who used your referral code has subscribed, so you get the referrer price.' };
 function planLine(shop, plan, lang) {
   if (!plan) return '';
   return `<p class="meta">${esc(t(lang, PLAN_LABEL[plan.plan], { price: plan.price, code: plan.referredBy || '' }))}</p>`;
 }
 
-function referralPanel(shop, plan, { lang, siteUrl, referralPrice, standardPrice }) {
+function referralPanel(shop, plan, { lang, siteUrl, referralPrice, referrerPrice, standardPrice }) {
   const T = (k, v) => t(lang, k, v);
   if (!shop.referral_code) return '';
   const link = siteUrl ? `${siteUrl}/?code=${shop.referral_code}` : '';
   let use = '';
-  if (plan?.plan === 'standard') {
+  if (plan?.plan === 'standard' || plan?.plan === 'referrer') {
     use = `<form method="post" action="/app/referral" class="refform">
       <label for="ref_code">${esc(T('Have a referral code from another seller? Enter it to pay US${price}/month from now on.', { price: referralPrice }))}</label>
       <div class="refrow"><input id="ref_code" name="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Za-z0-9]{4}" required placeholder="K7MQ">
@@ -226,6 +233,7 @@ function referralPanel(shop, plan, { lang, siteUrl, referralPrice, standardPrice
   return `<div class="panel"><h2>${esc(T('Referral code'))}</h2>
     <p>${esc(T('Your code:'))} <strong class="code">${esc(shop.referral_code)}</strong></p>
     <p class="meta">${esc(T('Sellers who use your code pay US${price}/month instead of US${standard}.', { price: referralPrice, standard: standardPrice }))}</p>
+    ${plan && plan.price > referrerPrice ? `<p class="meta">${esc(T('When a seller who used your code subscribes, your own price drops to US${price}/month.', { price: referrerPrice }))}</p>` : ''}
     ${link ? `<p class="meta">${esc(T('Share link:'))} <a href="${esc(link)}">${esc(link)}</a></p>` : ''}
     ${use}</div>`;
 }
@@ -233,9 +241,7 @@ function referralPanel(shop, plan, { lang, siteUrl, referralPrice, standardPrice
 /** Shown before the seller approves the subscription in Shopify. */
 export function billingPage(plan, { lang = 'en', trialDays, referralPrice, standardPrice, codeAllowed }) {
   const T = (k, v) => t(lang, k, v);
-  const why = plan.plan === 'founding' ? T("You're one of the first sellers on the waitlist, so you get the founding price.")
-    : plan.plan === 'referral' ? T('Referral code {code} gives you the referral price.', { code: plan.referredBy })
-    : '';
+  const why = WHY[plan.plan] ? T(WHY[plan.plan], { code: plan.referredBy || '' }) : '';
   return `<div class="card"><div class="panel">
   <h1>${esc(T('Your plan'))}</h1>
   <p class="bigprice">US$${esc(plan.price)}<small>${esc(T(' / month'))}</small></p>
@@ -250,6 +256,7 @@ export function billingPage(plan, { lang = 'en', trialDays, referralPrice, stand
 }
 
 // ---- owner's stats page (/admin) ----
+const PLAN_SHORT = { founding: 'Founding', referral: 'Referral (used a code)', referrer: 'Referrer (code was used)', standard: 'Standard' };
 export function adminLoginPage(lang = 'en', configured = true) {
   const T = (k, v) => t(lang, k, v);
   return `<div class="card"><div class="panel"><h1>${esc(T('Owner stats'))}</h1>
@@ -277,7 +284,7 @@ export function adminPage(st, { lang = 'en', mock }) {
   <div class="panel"><h2>${esc(T('Founding members (first {n} on the waitlist)', { n: st.foundingLimit }))}</h2>
   <p class="meta">${esc(T('They get US${price}/month automatically when they install, matched by store address or email.', { price: st.foundingPrice }))}</p>
   ${founding ? `<div class="scroll"><table><thead><tr><th>#</th><th>Email</th><th>${esc(T('Store'))}</th><th>${esc(T('Code'))}</th><th>${esc(T('Installed'))}</th><th>${esc(T('Signed up'))}</th></tr></thead><tbody>${founding}</tbody></table></div>` : `<p class="meta">${esc(T('None.'))}</p>`}</div>
-  ${countTable('Stores by plan', st.byPlan.map(([k, n]) => [T(k), n]), T)}
+  ${countTable('Stores by plan', st.byPlan.map(([k, n]) => [`${T(PLAN_SHORT[k] || PLAN_SHORT.standard)} (US$${st.prices[k] ?? st.prices.standard})`, n]), T)}
   ${countTable('Top referrers', st.topReferrers.map(([k, n]) => [k, n]), T)}
   ${countTable('Signups by source', st.bySource, T)}
   ${countTable('Accounting tool', st.byTool, T)}

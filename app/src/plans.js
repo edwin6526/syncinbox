@@ -1,4 +1,4 @@
-// Which plan a store gets. Lowest price wins: founding US$19, referral US$25, standard US$29.
+// Which plan a store gets. Lowest price wins: founding US$16, referral US$25, referrer US$26, standard US$29.
 import { planFor, normalizeCode } from './pricing.js';
 
 /** Is this code usable by this store? Returns null if fine, else an English error key. */
@@ -13,7 +13,8 @@ export function codeProblem(repo, code, { shop, email } = {}) {
 }
 
 /**
- * @returns {{ plan, price, founding: boolean, referredBy: string|null, position: number|null }}
+ * @returns {{ plan, price, founding: boolean, referredBy: string|null, referrals: number, position: number|null }}
+ *   referrals: subscribed stores that used this store's code.
  *   position: the store's place on the waitlist, if it is on it.
  */
 export function decidePlan(repo, cfg, shopRow, { code } = {}) {
@@ -30,5 +31,8 @@ export function decidePlan(repo, cfg, shopRow, { code } = {}) {
   for (const c of [code, shopRow.referred_by, w?.referred_by]) {
     if (c && !codeProblem(repo, c, { shop, email })) { referredBy = normalizeCode(c); break; }
   }
-  return { ...planFor({ founding, referred: !!referredBy }, b), founding, referredBy, position };
+  // Referrer: a store that installed and subscribed used this store's own code.
+  const myCodes = [shopRow.referral_code, w?.code].filter(Boolean);
+  const referrals = repo.payingReferrals(myCodes, shop);
+  return { ...planFor({ founding, referred: !!referredBy, referrer: referrals > 0 }, b), founding, referredBy, referrals, position };
 }
