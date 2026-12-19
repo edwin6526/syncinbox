@@ -313,9 +313,8 @@ export function installPage(problems = [], lang = 'en') {
   const T = (k, v) => t(lang, k, v);
   return `<div class="card"><div class="panel"><h1>${esc(T('Install SyncInbox'))}</h1>
   ${problems.length ? `<p class="notice err">${esc(T('Server setup is incomplete: {problems}', { problems: problems.join('; ') }))}</p>` : ''}
-  <form method="get" action="/auth"><label for="shop">${esc(T("Your store's myshopify.com address"))}</label>
-  <input id="shop" name="shop" placeholder="your-store.myshopify.com" required pattern="[a-z0-9][a-z0-9\\-]*\\.myshopify\\.com">
-  <p><button class="btn primary" type="submit">${esc(T('Install'))}</button></p></form></div></div>`;
+  <p>${esc(T('Install SyncInbox from the Shopify App Store. It then opens inside your Shopify admin, under Apps.'))}</p>
+  <p><a class="btn primary" href="https://apps.shopify.com/search?q=syncinbox" target="_top" rel="noopener">${esc(T('Open the Shopify App Store'))}</a></p></div></div>`;
 }
 
 export const errorPage = (title, text, lang = 'en') => `<div class="card"><div class="panel"><h1>${esc(t(lang, title))}</h1><p>${esc(t(lang, text))}</p><p><a class="btn" href="/app">${esc(t(lang, 'Back'))}</a></p></div></div>`;

@@ -188,9 +188,10 @@ const STRINGS = {
   'Not subscribed': ['尚未訂閱', '未登録', '구독 안 함', '尚未订阅'],
 
   // ---- install & errors ----
+  'Install SyncInbox from the Shopify App Store. It then opens inside your Shopify admin, under Apps.': ['請從 Shopify App Store 安裝 SyncInbox，安裝後會在 Shopify 後台的「應用程式」裡打開。', 'Shopify App Store から SyncInbox をインストールしてください。インストール後は Shopify 管理画面の「アプリ」から開けます。', 'Shopify App Store에서 SyncInbox를 설치하세요. 설치 후 Shopify 관리자의 앱 메뉴에서 열 수 있습니다.', '请从 Shopify App Store 安装 SyncInbox，安装后会在 Shopify 后台的“应用”里打开。'],
+  'Open the Shopify App Store': ['前往 Shopify App Store', 'Shopify App Store を開く', 'Shopify App Store 열기', '前往 Shopify App Store'],
   'Install SyncInbox': ['安裝 SyncInbox', 'SyncInbox をインストール', 'SyncInbox 설치', '安装 SyncInbox'],
   'Server setup is incomplete: {problems}': ['伺服器設定尚未完成：{problems}', 'サーバーの設定が完了していません：{problems}', '서버 설정이 완료되지 않았습니다: {problems}', '服务器设置尚未完成：{problems}'],
-  "Your store's myshopify.com address": ['你商店的 myshopify.com 網址', 'ストアの myshopify.com アドレス', '스토어의 myshopify.com 주소', '你店铺的 myshopify.com 网址'],
   'Back': ['返回', '戻る', '돌아가기', '返回'],
   'Invalid store address': ['商店網址不正確', 'ストアのアドレスが正しくありません', '스토어 주소가 올바르지 않습니다', '店铺网址不正确'],
   'Use your-store.myshopify.com.': ['請輸入 your-store.myshopify.com 格式。', 'your-store.myshopify.com の形式で入力してください。', 'your-store.myshopify.com 형식으로 입력하세요.', '请输入 your-store.myshopify.com 格式。'],
