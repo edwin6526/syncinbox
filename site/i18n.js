@@ -15,6 +15,48 @@ languages: [
   {"code": "zh-Hans", "name": "简体中文", "sub": "Simplified Chinese"}
 ],
 page: {
+  "Your Shopify store address (optional)": {
+    "zh-Hant": "你的 Shopify 商店網址（選填）",
+    "ja": "Shopify ストアのアドレス（任意）",
+    "ko": "Shopify 스토어 주소 (선택)",
+    "zh-Hans": "你的 Shopify 店铺网址（选填）"
+  },
+  "Find it in Shopify admin → Settings → Domains. We use it to give you the right price automatically when you install.": {
+    "zh-Hant": "在 Shopify 後台 → 設定 → 網域 可以找到。安裝時我們會用它自動套用你該有的價格。",
+    "ja": "Shopify 管理画面 → 設定 → ドメイン で確認できます。インストール時に正しい価格を自動で適用するために使います。",
+    "ko": "Shopify 관리자 → 설정 → 도메인에서 찾을 수 있습니다. 설치할 때 알맞은 가격을 자동으로 적용하는 데 씁니다.",
+    "zh-Hans": "在 Shopify 后台 → 设置 → 域名 可以找到。安装时我们会用它自动套用你应有的价格。"
+  },
+  "Referral code from another seller (optional)": {
+    "zh-Hant": "其他賣家的推薦碼（選填）",
+    "ja": "ほかのセラーの紹介コード（任意）",
+    "ko": "다른 판매자의 추천 코드 (선택)",
+    "zh-Hans": "其他卖家的推荐码（选填）"
+  },
+  "With a code you pay US$25/month instead of US$29, every month.": {
+    "zh-Hant": "使用推薦碼，每個月都只要 US$25，不是 US$29。",
+    "ja": "コードを使うと、毎月 US$29 ではなく US$25 になります。",
+    "ko": "코드를 쓰면 매달 US$29 대신 US$25를 냅니다.",
+    "zh-Hans": "使用推荐码，每个月都只要 US$25，不是 US$29。"
+  },
+  "Your referral code": {
+    "zh-Hant": "你的推薦碼",
+    "ja": "あなたの紹介コード",
+    "ko": "내 추천 코드",
+    "zh-Hans": "你的推荐码"
+  },
+  "Copy link": {
+    "zh-Hant": "複製連結",
+    "ja": "リンクをコピー",
+    "ko": "링크 복사",
+    "zh-Hans": "复制链接"
+  },
+  "<strong>Referred by another seller?</strong> Use their 4-character code and pay US$25/month": {
+    "zh-Hant": "<strong>有其他賣家推薦你嗎？</strong>輸入他的 4 碼推薦碼，每月只要 US$25",
+    "ja": "<strong>ほかのセラーからの紹介ですか？</strong>4 文字のコードを使うと月額 US$25",
+    "ko": "<strong>다른 판매자의 추천을 받았나요?</strong> 4자리 코드를 쓰면 월 US$25",
+    "zh-Hans": "<strong>有其他卖家推荐你吗？</strong>输入他的 4 位推荐码，每月只要 US$25"
+  },
   "<strong>First 30 days free</strong> — cancel before then and you pay nothing": {
     "zh-Hant": "<strong>前 30 天免費</strong>，在這之前取消不用付任何費用",
     "ja": "<strong>最初の 30 日間は無料</strong>。その前に解約すれば料金はかかりません",
@@ -581,6 +623,72 @@ page: {
   }
 },
 ui: {
+  "Please enter your store's myshopify.com address, e.g. your-store.myshopify.com.": {
+    "zh-Hant": "請輸入商店的 myshopify.com 網址，例如 your-store.myshopify.com。",
+    "ja": "ストアの myshopify.com アドレスを入力してください（例：your-store.myshopify.com）。",
+    "ko": "스토어의 myshopify.com 주소를 입력하세요. 예: your-store.myshopify.com",
+    "zh-Hans": "请输入店铺的 myshopify.com 网址，例如 your-store.myshopify.com。"
+  },
+  "A referral code is 4 letters or numbers.": {
+    "zh-Hant": "推薦碼是 4 個英文字母或數字。",
+    "ja": "紹介コードは英数字 4 文字です。",
+    "ko": "추천 코드는 영문자나 숫자 4자리입니다.",
+    "zh-Hans": "推荐码是 4 个英文字母或数字。"
+  },
+  "That referral code doesn't exist.": {
+    "zh-Hant": "找不到這個推薦碼。",
+    "ja": "その紹介コードは存在しません。",
+    "ko": "없는 추천 코드입니다.",
+    "zh-Hans": "找不到这个推荐码。"
+  },
+  "You can't use your own referral code.": {
+    "zh-Hant": "不能使用自己的推薦碼。",
+    "ja": "自分の紹介コードは使えません。",
+    "ko": "자신의 추천 코드는 사용할 수 없습니다.",
+    "zh-Hans": "不能使用自己的推荐码。"
+  },
+  "Too many signups from your connection. Please try again in a few minutes.": {
+    "zh-Hant": "你的網路送出太多次登記，請幾分鐘後再試。",
+    "ja": "この接続からの登録が多すぎます。数分後にもう一度お試しください。",
+    "ko": "이 연결에서 등록이 너무 많습니다. 몇 분 후 다시 시도해 주세요.",
+    "zh-Hans": "你的网络提交了太多次登记，请几分钟后再试。"
+  },
+  "Share it: sellers who use your code pay US${price}/month instead of US$29.": {
+    "zh-Hant": "分享出去：使用你推薦碼的賣家每月只要 US${price}，不是 US$29。",
+    "ja": "シェアしましょう：あなたのコードを使ったセラーは月額 US$29 ではなく US${price} になります。",
+    "ko": "공유하세요: 내 코드를 쓴 판매자는 월 US$29 대신 US${price}를 냅니다.",
+    "zh-Hans": "分享出去：使用你推荐码的卖家每月只要 US${price}，不是 US$29。"
+  },
+  "Copy link": {
+    "zh-Hant": "複製連結",
+    "ja": "リンクをコピー",
+    "ko": "링크 복사",
+    "zh-Hans": "复制链接"
+  },
+  "Copied": {
+    "zh-Hant": "已複製",
+    "ja": "コピーしました",
+    "ko": "복사됨",
+    "zh-Hans": "已复制"
+  },
+  "You're in — number {n} on the waitlist. You're in the first 20, so your price will be US${price}/month.": {
+    "zh-Hant": "登記完成，你是等候名單第 {n} 位。你在前 20 位內，月費會是 US${price}。",
+    "ja": "登録しました。ウェイトリストの {n} 番目です。先着 20 名に入ったので、月額 US${price} になります。",
+    "ko": "등록되었습니다. 대기자 명단 {n}번째입니다. 선착순 20명 안이라 월 US${price}입니다.",
+    "zh-Hans": "登记完成，你是等候名单第 {n} 位。你在前 20 位内，月费会是 US${price}。"
+  },
+  "You're in — number {n} on the waitlist. Code {code} gives you US${price}/month.": {
+    "zh-Hant": "登記完成，你是等候名單第 {n} 位。推薦碼 {code} 讓你每月只要 US${price}。",
+    "ja": "登録しました。ウェイトリストの {n} 番目です。コード {code} で月額 US${price} になります。",
+    "ko": "등록되었습니다. 대기자 명단 {n}번째입니다. 코드 {code}로 월 US${price}입니다.",
+    "zh-Hans": "登记完成，你是等候名单第 {n} 位。推荐码 {code} 让你每月只要 US${price}。"
+  },
+  "You're in — number {n} on the waitlist. We'll email you when the MVP opens.": {
+    "zh-Hant": "登記完成，你是等候名單第 {n} 位。MVP 上線時我們會寄 email 給你。",
+    "ja": "登録しました。ウェイトリストの {n} 番目です。MVP 公開時にメールでお知らせします。",
+    "ko": "등록되었습니다. 대기자 명단 {n}번째입니다. MVP가 열리면 이메일로 알려 드립니다.",
+    "zh-Hans": "登记完成，你是等候名单第 {n} 位。MVP 上线时我们会发邮件给你。"
+  },
   "SyncInbox — Shopify sync failures, caught before month-end": {
     "zh-Hant": "SyncInbox——在月底前抓出 Shopify 同步錯誤",
     "ja": "SyncInbox — Shopify の同期エラーを月末前に発見",

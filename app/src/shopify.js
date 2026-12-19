@@ -1,5 +1,6 @@
 // Shopify Admin API: OAuth (authorization code grant), orders, billing, webhook checks.
 import { hmacHex, hmacB64, safeEqual, toCents } from './util.js';
+import { PLAN_NAMES } from './pricing.js';
 
 export class ShopifyAuthError extends Error {}
 
@@ -95,7 +96,10 @@ export async function shopInfo(cfg, shop, token) {
   return d.shop;
 }
 
-export async function createSubscription(cfg, shop, token, { price, founding }) {
+// plan: founding | referral | standard. trialDays: the free days left (a new store gets the full trial;
+// a store switching plans gets only what is left of its trial).
+export async function createSubscription(cfg, shop, token, { price, plan = 'standard', founding, trialDays = cfg.billing.trialDays }) {
+  if (founding && plan === 'standard') plan = 'founding';
   const d = await graphql(cfg, shop, token, `mutation Sub($name: String!, $returnUrl: URL!, $test: Boolean, $trialDays: Int, $lineItems: [AppSubscriptionLineItemInput!]!) {
     appSubscriptionCreate(name: $name, returnUrl: $returnUrl, test: $test, trialDays: $trialDays, lineItems: $lineItems) {
       confirmationUrl
@@ -103,10 +107,10 @@ export async function createSubscription(cfg, shop, token, { price, founding }) 
       userErrors { field message }
     }
   }`, {
-    name: founding ? 'SyncInbox — founding member' : 'SyncInbox',
+    name: PLAN_NAMES[plan] || PLAN_NAMES.standard,
     returnUrl: `${cfg.appUrl}/billing/callback`,
     test: cfg.billing.test,
-    trialDays: cfg.billing.trialDays,
+    trialDays: Math.max(0, Math.round(trialDays)),
     lineItems: [{ plan: { appRecurringPricingDetails: { price: { amount: price, currencyCode: 'USD' }, interval: 'EVERY_30_DAYS' } } }],
   });
   const r = d.appSubscriptionCreate;

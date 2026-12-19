@@ -5,7 +5,7 @@ Shopify → QuickBooks 同步異常收件匣。
 | 資料夾 | 內容 | 上線方式 |
 |---|---|---|
 | `site/` | 對外的 landing page（等候名單、5 種語言） | Netlify 從這個 repo 自動部署（設定在 `netlify.toml`） |
-| `app/` | MVP 程式（收件匣、重試、作廢、通知、Shopify 計費） | 還沒上線；需要能跑 Node.js 的主機，步驟見 `app/README.md` |
+| `app/` | MVP 程式（收件匣、重試、作廢、通知、Shopify 計費、推薦碼、經營統計 `/admin`） | 還沒上線；需要能跑 Node.js 的主機，步驟見 `app/README.md` |
 
 ## 改網站
 - 網站內容：`site/index.html`
@@ -30,3 +30,15 @@ cd app && npm run demo
 | `docs/app-store-listing.md` | Shopify App Store 商店頁文案和給審核人員的測試說明（英文草稿） |
 | `docs/privacy-policy-draft.md` | 隱私權政策草稿（英文，要先填聯絡資料才能公開） |
 | `render.yaml` | Render 部署設定（Blueprint） |
+
+## 價格怎麼自動決定
+
+賣家安裝時，系統用商店網址或 email 對照等候名單，自動取最低價（三種都是前 30 天免費）：
+
+| 條件 | 月費 |
+|---|---|
+| 等候名單前 20 位 | US$19 |
+| 用了其他賣家的 4 碼推薦碼 | US$25，之後每個月都是 |
+| 其他 | US$29 |
+
+每位賣家都有自己的 4 碼推薦碼（登記等候名單或安裝後就有）。經營統計頁 `/admin` 會自動算出：等候名單人數、創始名額用了幾個、推薦碼用了幾次、誰推薦最多、各方案商店數和試用結束後的月收入。

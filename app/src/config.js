@@ -41,9 +41,15 @@ export const config = {
     test: e.BILLING_TEST !== '0',         // test charges until you set BILLING_TEST=0
     price: num(e.PRICE_USD, 29),
     foundingPrice: num(e.FOUNDING_PRICE_USD, 19),
-    foundingList: list(e.FOUNDING_EMAILS), // emails or myshopify domains of founding members
+    foundingList: list(e.FOUNDING_EMAILS), // extra founding members by hand: emails or myshopify domains
+    foundingLimit: num(e.FOUNDING_LIMIT, 20), // the first N people on the waitlist get the founding price
+    referralPrice: num(e.REFERRAL_PRICE_USD, 25), // price for a store that used another seller's referral code
     trialDays: num(e.TRIAL_DAYS, 30),
   },
+  // The landing page (for referral share links and for accepting waitlist signups from it).
+  siteUrl: (e.SITE_URL || '').replace(/\/$/, ''),
+  // Password for the owner's stats page at /admin. Demo mode needs none.
+  adminToken: e.ADMIN_TOKEN || '',
   checks: {
     windowDays: num(e.CHECK_WINDOW_DAYS, 30),
     graceMinutes: num(e.GRACE_MINUTES, 120),   // connectors post late; don't flag brand-new orders
@@ -66,5 +72,6 @@ export function configProblems(c = config) {
   if (!c.qb.clientId) p.push('QB_CLIENT_ID is missing');
   if (!c.qb.clientSecret) p.push('QB_CLIENT_SECRET is missing');
   if (!c.appUrl.startsWith('https://')) p.push('APP_URL must be your public https:// address');
+  if (c.adminToken && c.adminToken.length < 16) p.push('ADMIN_TOKEN must be at least 16 characters');
   return p;
 }

@@ -25,7 +25,7 @@ When a merchant installs SyncInbox:
 
 We do **not** collect or store customers' names, addresses, email addresses, phone numbers or payment details.
 
-On our website, the waitlist form collects the email address and answers a visitor enters, the page language, and the website or link the visitor came from.
+On our website, the waitlist form collects the email address, the Shopify store address (if given), a referral code (if given) and the answers a visitor enters, the page language, and the website or link the visitor came from. Each waitlist member gets their own referral code. We use the store address and email to give the right price when the store installs SyncInbox, and we keep a record of which referral code a store used.
 
 ## How we use it
 Only to run SyncInbox: to find sync problems, to post or void entries in QuickBooks when the merchant asks us to, to send the alert emails the merchant chose, and to answer support requests. We do not sell or share this information, and we do not use it for advertising.
@@ -33,7 +33,7 @@ Only to run SyncInbox: to find sync problems, to post or void entries in QuickBo
 ## Service providers
 - [hosting provider, e.g. Render] — runs the app and stores its database.
 - [email provider, e.g. Resend] — sends alert emails.
-- Formspree — receives waitlist form submissions from our website.
+- Formspree — receives a copy of waitlist form submissions from our website.
 - Shopify and Intuit (QuickBooks) — the platforms the merchant connects.
 
 ## Retention and deletion

@@ -10,10 +10,13 @@ import { runCheck, tick } from './sync.js';
 import * as shopify from './shopify.js';
 import * as qb from './quickbooks.js';
 import { TYPES } from './reconcile.js';
-import { toCsv, fmtMoney } from './util.js';
+import { toCsv, fmtMoney, safeEqual, hmacHex } from './util.js';
 import { esc, parseCookies, cookie, sign, unsign, readBody, send, redirect } from './web.js';
 import * as V from './views.js';
 import { t, tx, normLang, fromAcceptLanguage } from './i18n.js';
+import { decidePlan, codeProblem } from './plans.js';
+import { normalizeCode, normalizeStore, normalizeEmail } from './pricing.js';
+import { parseCsv } from './util.js';
 
 const LANG_MENU_JS = readFileSync(new URL('../public/lang-menu.js', import.meta.url));
 
@@ -48,6 +51,14 @@ export function createApp(cfg = defaultConfig) {
   async function ensureDemoShop() {
     if (!repo.getShop(DEMO_SHOP)) {
       repo.upsertShop(DEMO_SHOP, { access_token: 'demo', status: 'active', alert_email: 'you@example.com', billing_status: 'active' });
+      // Sample waitlist so the owner stats page and referral codes have something to show.
+      // Another seller's code to try in Settings: K7MQ.
+      const sample = [['maya@candleco.com', 'candle-co', 'reddit-shopify', 'QuickBooks Online', '100–500', 'Yes'],
+        ['li@teahouse.tw', 'teahouse-tw', 'facebook', 'Spreadsheet / CSV', 'Under 100', 'Not sure'],
+        ['sam@gearbox.com', null, 'reddit-quickbooks', 'QuickBooks Online', '500–2,000', 'Yes']];
+      sample.forEach(([email, store, source, tool, orders, pay], i) => repo.addWaitlist({ email, store: store && `${store}.myshopify.com`, source,
+        accounting_tool: tool, orders_per_month: orders, would_pay: pay, page_language: 'en', created_at: new Date(Date.now() - (5 - i) * 86400_000).toISOString() }));
+      repo.db.prepare("UPDATE waitlist SET code = 'K7MQ' WHERE email = 'maya@candleco.com'").run();
       await runCheck(ctx, DEMO_SHOP);
     }
   }
@@ -114,24 +125,52 @@ export function createApp(cfg = defaultConfig) {
   });
 
   // ---- billing (Shopify collects the subscription) ----
-  on('GET', '/billing/start', async (req, res) => {
-    const name = session(req);
-    const shop = name && repo.getShop(name);
-    if (!shop) return redirect(res, '/');
-    const founding = cfg.billing.foundingList.includes(String(shop.alert_email).toLowerCase()) || cfg.billing.foundingList.includes(shop.shop);
-    const price = founding ? cfg.billing.foundingPrice : cfg.billing.price;
-    const r = await shopify.createSubscription(cfg, shop.shop, shop.access_token, { price, founding });
-    repo.updateShop(shop.shop, { subscription_id: r.appSubscription?.id || null, plan_price: price, billing_status: 'pending' });
+  const priceOf = (plan) => ({ founding: cfg.billing.foundingPrice, referral: cfg.billing.referralPrice, standard: cfg.billing.price }[plan] ?? cfg.billing.price);
+  const billingShop = (req) => { const name = session(req); return name ? repo.getShop(name) : null; };
+  // Free days left: a new store gets the full trial; a store that switches plans keeps only what is left.
+  const trialLeft = (shop) => {
+    if (!shop.billing_started_at) return cfg.billing.trialDays;
+    const used = (Date.now() - Date.parse(shop.billing_started_at)) / 86400_000;
+    return Math.max(0, Math.ceil(cfg.billing.trialDays - used));
+  };
+  async function subscribe(res, shop, plan) {
+    const r = await shopify.createSubscription(cfg, shop.shop, shop.access_token, { price: plan.price, plan: plan.plan, trialDays: trialLeft(shop) });
+    repo.updateShop(shop.shop, { subscription_id: r.appSubscription?.id || shop.subscription_id || null, pending_plan: plan.plan, pending_referred_by: plan.referredBy,
+      ...(shop.billing_status === 'active' ? {} : { billing_status: 'pending' }) });
     redirect(res, r.confirmationUrl);
+  }
+
+  on('GET', '/billing/start', async (req, res) => {
+    const shop = billingShop(req);
+    if (!shop) return redirect(res, '/');
+    const plan = decidePlan(repo, cfg, shop);
+    page(req, res, 'Billing', V.billingPage(plan, { lang: req.lang, trialDays: trialLeft(shop), referralPrice: cfg.billing.referralPrice,
+      standardPrice: cfg.billing.price, codeAllowed: plan.plan === 'standard' }));
+  });
+
+  on('POST', '/billing/start', async (req, res) => {
+    const shop = billingShop(req);
+    if (!shop) return redirect(res, '/');
+    const code = (new URLSearchParams((await readBody(req)).toString()).get('code') || '').trim();
+    if (code) {
+      const problem = codeProblem(repo, code, { shop: shop.shop, email: shop.alert_email });
+      if (problem) return back(res, 'err', problem, '/billing/start');
+    }
+    await subscribe(res, shop, decidePlan(repo, cfg, shop, { code }));
   });
 
   on('GET', '/billing/callback', async (req, res) => {
-    const name = session(req);
-    const shop = name && repo.getShop(name);
+    const shop = billingShop(req);
     if (!shop) return redirect(res, '/');
     const sub = await shopify.activeSubscription(cfg, shop.shop, shop.access_token);
     if (!sub) return page(req, res, 'Billing', V.errorPage('Subscription not active', 'The subscription was not approved. You can try again any time.', req.lang));
-    repo.updateShop(shop.shop, { billing_status: 'active', subscription_id: sub.id });
+    const plan = shop.pending_plan || shop.plan || 'standard';
+    const switching = shop.billing_status === 'active' && shop.plan && shop.plan !== plan;
+    repo.updateShop(shop.shop, { billing_status: 'active', subscription_id: sub.id, plan, plan_price: priceOf(plan),
+      referred_by: shop.pending_referred_by || shop.referred_by || null, pending_plan: null, pending_referred_by: null,
+      billing_started_at: shop.billing_started_at || new Date().toISOString() });
+    repo.ensureShopCode(shop.shop);
+    if (switching) { repo.log(shop.shop, '-', 'plan-changed', `${shop.plan} → ${plan}`); return back(res, 'ok', { key: 'Your price is now US${price}/month.', vars: { price: priceOf(plan) } }, '/app/settings'); }
     back(res, 'ok', 'Subscription active. Next: connect QuickBooks.', '/app');
   });
 
@@ -261,7 +300,10 @@ export function createApp(cfg = defaultConfig) {
   // ---- settings ----
   on('GET', '/app/settings', async (req, res) => {
     const shop = await requireShop(req, res); if (!shop) return;
-    page(req, res, 'Settings', V.settingsPage(shop, { mock: cfg.mock, price: cfg.billing.price, lang: req.lang }), { shop: shop.shop, active: 'settings' });
+    repo.ensureShopCode(shop.shop);
+    const fresh = repo.getShop(shop.shop);
+    page(req, res, 'Settings', V.settingsPage(fresh, { mock: cfg.mock, price: cfg.billing.price, lang: req.lang, plan: currentPlan(fresh),
+      siteUrl: cfg.siteUrl, referralPrice: cfg.billing.referralPrice }), { shop: shop.shop, active: 'settings' });
   });
   on('POST', '/app/settings', async (req, res) => {
     const shop = await requireShop(req, res); if (!shop) return;
@@ -271,6 +313,147 @@ export function createApp(cfg = defaultConfig) {
     repo.updateShop(shop.shop, { alert_email: email, alert_mode: form.get('alert_mode') === 'instant' ? 'instant' : 'daily' });
     back(res, 'ok', 'Settings saved.', '/app/settings');
   });
+
+  // The plan Shopify is billing; demo mode and stores not yet billed show what they would get.
+  function currentPlan(shop) {
+    if (shop.plan && shop.billing_status === 'active' && !cfg.mock) return { plan: shop.plan, price: shop.plan_price ?? priceOf(shop.plan), referredBy: shop.referred_by };
+    const p = decidePlan(repo, cfg, shop);
+    return cfg.mock && shop.plan ? { plan: shop.plan, price: priceOf(shop.plan), referredBy: shop.referred_by } : p;
+  }
+
+  on('POST', '/app/referral', async (req, res) => {
+    const shop = await requireShop(req, res); if (!shop) return;
+    const code = (new URLSearchParams((await readBody(req)).toString()).get('code') || '').trim();
+    const problem = codeProblem(repo, code, { shop: shop.shop, email: shop.alert_email });
+    if (problem) return back(res, 'err', problem, '/app/settings');
+    const now = currentPlan(shop);
+    const next = decidePlan(repo, cfg, shop, { code });
+    if (next.plan !== 'referral' || next.price >= now.price) return back(res, 'info', 'You already have the lowest price, so a referral code would not lower it.', '/app/settings');
+    if (cfg.mock || !cfg.billing.required) {
+      repo.updateShop(shop.shop, { plan: 'referral', plan_price: next.price, referred_by: next.referredBy });
+      repo.log(shop.shop, '-', 'plan-changed', `${now.plan} → referral (${next.referredBy})`);
+      return back(res, 'ok', { key: 'Your price is now US${price}/month.', vars: { price: next.price } }, '/app/settings');
+    }
+    await subscribe(res, shop, next); // the seller approves the new price in Shopify
+  });
+
+  // ---- waitlist signups from the landing page ----
+  const hits = new Map(); // simple rate limit: 20 signups per 10 minutes per address
+  const limited = (req) => {
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    const now = Date.now(), list = (hits.get(ip) || []).filter((at) => now - at < 600_000);
+    list.push(now); hits.set(ip, list);
+    if (hits.size > 5000) hits.clear();
+    return list.length > 20;
+  };
+  const cors = () => ({ 'Access-Control-Allow-Origin': cfg.siteUrl ? new URL(cfg.siteUrl).origin : '*', Vary: 'Origin' });
+  const json = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', ...cors() }); res.end(JSON.stringify(body)); };
+
+  on('OPTIONS', '/api/waitlist', async (req, res) => { res.writeHead(204, { ...cors(), 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' }); res.end(); });
+  on('POST', '/api/waitlist', async (req, res) => {
+    if (limited(req)) return json(res, 429, { ok: false, error: 'Too many signups from your connection. Please try again in a few minutes.' });
+    const f = new URLSearchParams((await readBody(req, 20_000)).toString());
+    if (f.get('_gotcha')) return json(res, 200, { ok: true }); // a bot filled the hidden field
+    const email = normalizeEmail(f.get('email'));
+    if (!email) return json(res, 400, { ok: false, error: 'Please enter a valid email so we can reach you.' });
+    const storeIn = (f.get('store') || '').trim();
+    const store = storeIn ? normalizeStore(storeIn) : null;
+    if (storeIn && !store) return json(res, 400, { ok: false, error: "Please enter your store's myshopify.com address, e.g. your-store.myshopify.com." });
+    const codeIn = (f.get('referral_code') || '').trim();
+    if (codeIn) {
+      const problem = codeProblem(repo, codeIn, { shop: store, email });
+      if (problem) return json(res, 400, { ok: false, error: problem });
+    }
+    const cut = (k) => (f.get(k) || '').trim().slice(0, 300) || null;
+    const w = repo.addWaitlist({ email, store, referred_by: normalizeCode(codeIn), source: cut('source'), page_language: cut('page_language'),
+      accounting_tool: cut('accounting_tool'), orders_per_month: cut('orders_per_month'), would_pay: cut('would_pay_29'), pain: cut('biggest_sync_headache') });
+    const position = repo.waitlistPosition(w.id);
+    const founding = repo.foundingIds(cfg.billing.foundingLimit).has(w.id);
+    const price = founding ? cfg.billing.foundingPrice : w.referred_by ? cfg.billing.referralPrice : cfg.billing.price;
+    json(res, 200, { ok: true, code: w.code, position, founding, referredBy: w.referred_by, price, existed: w.existed,
+      shareUrl: cfg.siteUrl ? `${cfg.siteUrl}/?code=${w.code}` : null });
+  });
+
+  // ---- owner's stats page ----
+  const isAdmin = (req) => cfg.mock || (!!cfg.adminToken && unsign(cfg.sessionSecret, parseCookies(req).si_admin) === 'admin');
+  on('GET', '/admin', async (req, res) => {
+    if (!isAdmin(req)) return page(req, res, 'Owner stats', V.adminLoginPage(req.lang, !!cfg.adminToken));
+    if (cfg.mock) await ensureDemoShop();
+    page(req, res, 'Owner stats', V.adminPage(ownerStats(), { lang: req.lang, mock: cfg.mock }));
+  });
+  on('POST', '/admin/login', async (req, res) => {
+    const token = new URLSearchParams((await readBody(req)).toString()).get('token') || '';
+    if (!cfg.adminToken || !safeEqual(hmacHex(cfg.sessionSecret, 'admin:' + token), hmacHex(cfg.sessionSecret, 'admin:' + cfg.adminToken))) {
+      await new Promise((r) => setTimeout(r, 400));
+      return back(res, 'err', 'Wrong password.', '/admin');
+    }
+    redirect(res, '/admin', { 'Set-Cookie': cookie('si_admin', sign(cfg.sessionSecret, 'admin'), { maxAge: 60 * 60 * 12, secure }) });
+  });
+  on('POST', '/admin/logout', async (req, res) => redirect(res, '/admin', { 'Set-Cookie': cookie('si_admin', '', { maxAge: 0 }) }));
+  on('POST', '/admin/import', async (req, res) => {
+    if (!isAdmin(req)) return redirect(res, '/admin');
+    const rows = parseCsv(new URLSearchParams((await readBody(req, 5_000_000)).toString()).get('csv') || '');
+    const r = importWaitlist(rows);
+    back(res, 'ok', { key: 'Imported {added} signups; {skipped} were already on the list; {bad} rows had no valid email.', vars: r }, '/admin');
+  });
+  on('GET', '/admin/waitlist.csv', async (req, res) => {
+    if (!isAdmin(req)) return redirect(res, '/admin');
+    const founding = repo.foundingIds(cfg.billing.foundingLimit);
+    const rows = repo.waitlistAll().map((w, i) => [i + 1, w.email, w.store || '', w.code, w.referred_by || '', founding.has(w.id) ? 'yes' : '', w.source || '', w.page_language || '',
+      w.accounting_tool || '', w.orders_per_month || '', w.would_pay || '', w.pain || '', w.created_at]);
+    res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="syncinbox-waitlist.csv"' });
+    res.end('﻿' + toCsv([['position', 'email', 'store', 'referral_code', 'used_code', 'founding', 'source', 'page_language', 'accounting_tool', 'orders_per_month', 'would_pay_29', 'biggest_sync_headache', 'signed_up_utc'], ...rows]));
+  });
+
+  // Formspree CSV → waitlist. Rows keep their own dates, so earlier signups stay ahead in line.
+  function importWaitlist(rows) {
+    const out = { added: 0, skipped: 0, bad: 0 };
+    if (rows.length < 2) return out;
+    const head = rows[0].map((h) => h.trim().toLowerCase());
+    const col = (...names) => names.map((n) => head.indexOf(n)).find((i) => i >= 0) ?? -1;
+    const c = { email: col('email'), date: col('_date', 'date', 'created_at', 'submitted_at', 'created'), store: col('store', 'shopify_store'),
+      code: col('referral_code'), source: col('source'), lang: col('page_language'), tool: col('accounting_tool'), orders: col('orders_per_month'),
+      pay: col('would_pay_29'), pain: col('biggest_sync_headache') };
+    const get = (r, i) => (i >= 0 ? String(r[i] ?? '').trim() : '');
+    const items = rows.slice(1).map((r, n) => {
+      const d = Date.parse(get(r, c.date));
+      // No readable date: keep the file's order, ahead of signups that came in through the app.
+      return { r, at: Number.isNaN(d) ? new Date(Date.UTC(2000, 0, 1) + n).toISOString() : new Date(d).toISOString() };
+    }).sort((a, b) => a.at.localeCompare(b.at));
+    for (const { r, at } of items) {
+      const email = normalizeEmail(get(r, c.email));
+      if (!email) { out.bad++; continue; }
+      const w = repo.addWaitlist({ email, store: normalizeStore(get(r, c.store)), referred_by: normalizeCode(get(r, c.code)), source: get(r, c.source) || null,
+        page_language: get(r, c.lang) || null, accounting_tool: get(r, c.tool) || null, orders_per_month: get(r, c.orders) || null,
+        would_pay: get(r, c.pay) || null, pain: get(r, c.pain) || null, created_at: at });
+      if (w.existed) out.skipped++; else out.added++;
+    }
+    return out;
+  }
+
+  function ownerStats() {
+    const all = repo.waitlistAll();
+    const founding = repo.foundingIds(cfg.billing.foundingLimit);
+    const shops = repo.db.prepare('SELECT shop, alert_email, status, billing_status, plan, plan_price, referred_by, billing_started_at FROM shops').all();
+    const count = (vals) => [...vals.reduce((m, v) => m.set(v || '—', (m.get(v || '—') || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]);
+    const installedAs = (w) => {
+      const s = shops.find((x) => x.shop === w.store || (x.alert_email && x.alert_email.toLowerCase() === w.email));
+      return s ? (s.status === 'active' ? 'Installed' : 'Uninstalled') : null;
+    };
+    const active = shops.filter((x) => x.status === 'active' && x.billing_status === 'active');
+    const usedCodes = [...all.map((w) => w.referred_by), ...shops.map((x) => x.referred_by)].filter(Boolean);
+    const owner = (code) => { const o = repo.codeOwner(code); return `${code} · ${o?.shop || o?.email || '?'}`; };
+    return {
+      waitlist: all.length, foundingLimit: cfg.billing.foundingLimit, foundingUsed: Math.min(all.length, cfg.billing.foundingLimit), foundingPrice: cfg.billing.foundingPrice,
+      referralsUsed: usedCodes.length, installed: shops.filter((x) => x.status === 'active').length, subscribed: active.length,
+      mrr: active.reduce((a, x) => a + Number(x.plan_price ?? priceOf(x.plan)), 0),
+      founding: all.filter((w) => founding.has(w.id)).map((w, i) => ({ ...w, position: i + 1, installed: installedAs(w) })),
+      byPlan: count(active.map((x) => ({ founding: 'Founding (US$19)', referral: 'Referral (US$25)', standard: 'Standard (US$29)' }[x.plan] || 'Standard (US$29)'))),
+      topReferrers: count(usedCodes).map(([code, n]) => [owner(code), n]).slice(0, 20),
+      bySource: count(all.map((w) => w.source)), byTool: count(all.map((w) => w.accounting_tool)), byOrders: count(all.map((w) => w.orders_per_month)),
+      byPay: count(all.map((w) => w.would_pay)), byLang: count(all.map((w) => w.page_language)),
+    };
+  }
 
   // ---- Shopify webhooks (app/uninstalled + mandatory privacy webhooks) ----
   on('POST', '/webhooks', async (req, res) => {
@@ -301,7 +484,7 @@ export function createApp(cfg = defaultConfig) {
     const url = new URL(req.url, cfg.appUrl);
     req.lang = pickLang(req, url);
     if (req.langChosen) res.setHeader('Set-Cookie', cookie('si_lang', req.lang, { maxAge: 60 * 60 * 24 * 365, secure }));
-    if (req.method === 'POST' && url.pathname !== '/webhooks' && !sameOrigin(req)) { res.writeHead(403); return res.end('Forbidden'); }
+    if (req.method === 'POST' && url.pathname !== '/webhooks' && url.pathname !== '/api/waitlist' && !sameOrigin(req)) { res.writeHead(403); return res.end('Forbidden'); }
     for (const r of routes) {
       const m = r.method === req.method && r.re.exec(url.pathname);
       if (m) {

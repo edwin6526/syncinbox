@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { encrypt, decrypt, nowIso } from './util.js';
+import { newCode } from './pricing.js';
 
 const SCHEMA = `
 PRAGMA journal_mode = WAL;
@@ -25,8 +26,30 @@ CREATE TABLE IF NOT EXISTS shops (
   connection_alerted INTEGER NOT NULL DEFAULT 0,
   last_check_at TEXT,
   last_digest_at TEXT,
-  lang TEXT NOT NULL DEFAULT 'en'
+  lang TEXT NOT NULL DEFAULT 'en',
+  referral_code TEXT UNIQUE,       -- this store's own 4-character code
+  referred_by TEXT,                -- the code this store used (US$25 plan)
+  plan TEXT,                       -- founding | referral | standard (what Shopify bills)
+  pending_plan TEXT,               -- plan waiting for the seller's approval in Shopify
+  pending_referred_by TEXT,
+  billing_started_at TEXT
 );
+-- Waitlist signups sent from the landing page (or imported from a Formspree CSV export).
+CREATE TABLE IF NOT EXISTS waitlist (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL UNIQUE,
+  store TEXT,                      -- name.myshopify.com
+  code TEXT NOT NULL UNIQUE,       -- their own referral code
+  referred_by TEXT,                -- a code they entered when signing up
+  source TEXT,
+  page_language TEXT,
+  accounting_tool TEXT,
+  orders_per_month TEXT,
+  would_pay TEXT,
+  pain TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS waitlist_order ON waitlist (created_at, id);
 CREATE TABLE IF NOT EXISTS orders (
   shop TEXT NOT NULL,
   order_id TEXT NOT NULL,
@@ -73,8 +96,13 @@ export function openRepo(dataDir, secret) {
   mkdirSync(dataDir, { recursive: true });
   const db = new DatabaseSync(path.join(dataDir, 'syncinbox.db'));
   db.exec(SCHEMA);
-  // Databases made before translations were added: add the shops.lang column.
-  if (!db.prepare('PRAGMA table_info(shops)').all().some((c) => c.name === 'lang')) db.exec("ALTER TABLE shops ADD COLUMN lang TEXT NOT NULL DEFAULT 'en'");
+  // Databases made by older versions: add the columns that came later.
+  const have = new Set(db.prepare('PRAGMA table_info(shops)').all().map((c) => c.name));
+  for (const [col, def] of [['lang', "TEXT NOT NULL DEFAULT 'en'"], ['referral_code', 'TEXT'], ['referred_by', 'TEXT'], ['plan', 'TEXT'],
+    ['pending_plan', 'TEXT'], ['pending_referred_by', 'TEXT'], ['billing_started_at', 'TEXT']]) {
+    if (!have.has(col)) db.exec(`ALTER TABLE shops ADD COLUMN ${col} ${def}`);
+  }
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS shops_referral_code ON shops (referral_code)');
   const q = (sql) => db.prepare(sql);
   const TOKEN_COLS = ['access_token', 'qb_access_token', 'qb_refresh_token'];
 
@@ -148,5 +176,58 @@ export function openRepo(dataDir, secret) {
 
     log: (shop, orderId, event, detail = '') => q('INSERT INTO history (shop, order_id, at, event, detail) VALUES (?, ?, ?, ?, ?)').run(shop, orderId, nowIso(), event, detail),
     historyFor: (shop, orderId) => q('SELECT * FROM history WHERE shop = ? AND order_id = ? ORDER BY at, id').all(shop, orderId),
+
+    // ---- referral codes ----
+    codeTaken: (code) => !!(q('SELECT 1 FROM shops WHERE referral_code = ?').get(code) || q('SELECT 1 FROM waitlist WHERE code = ?').get(code)),
+    /** Who owns a code: { shop } for an installed store, { email, store } for a waitlist signup, or null. */
+    codeOwner(code) {
+      const s = q('SELECT shop, alert_email FROM shops WHERE referral_code = ?').get(code);
+      if (s) return { shop: s.shop, email: s.alert_email };
+      const w = q('SELECT email, store FROM waitlist WHERE code = ?').get(code);
+      return w ? { email: w.email, shop: w.store } : null;
+    },
+    /** A store's own code. A store that was on the waitlist keeps the code it got there. */
+    ensureShopCode(shop) {
+      const row = q('SELECT referral_code, alert_email FROM shops WHERE shop = ?').get(shop);
+      if (!row) return null;
+      if (row.referral_code) return row.referral_code;
+      const w = this.waitlistFor(shop, row.alert_email);
+      const mine = w && !q('SELECT 1 FROM shops WHERE referral_code = ?').get(w.code) ? w.code : newCode((c) => this.codeTaken(c));
+      q('UPDATE shops SET referral_code = ? WHERE shop = ?').run(mine, shop);
+      return mine;
+    },
+
+    // ---- waitlist ----
+    /**
+     * Adds a signup, or returns the existing one for that email (filling in a store or
+     * referral code it didn't have yet). created_at can be given when importing.
+     */
+    addWaitlist(e) {
+      const old = q('SELECT * FROM waitlist WHERE email = ?').get(e.email);
+      if (old) {
+        if ((!old.store && e.store) || (!old.referred_by && e.referred_by)) {
+          q('UPDATE waitlist SET store = COALESCE(store, ?), referred_by = COALESCE(referred_by, ?) WHERE id = ?').run(e.store || null, e.referred_by || null, old.id);
+        }
+        return { ...q('SELECT * FROM waitlist WHERE id = ?').get(old.id), existed: true };
+      }
+      const code = newCode((c) => this.codeTaken(c));
+      const r = q(`INSERT INTO waitlist (email, store, code, referred_by, source, page_language, accounting_tool, orders_per_month, would_pay, pain, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(e.email, e.store || null, code, e.referred_by || null, e.source || null, e.page_language || null,
+        e.accounting_tool || null, e.orders_per_month || null, e.would_pay || null, e.pain || null, e.created_at || nowIso());
+      return { ...q('SELECT * FROM waitlist WHERE id = ?').get(Number(r.lastInsertRowid)), existed: false };
+    },
+    /** 1-based place on the waitlist (earliest signup is 1). */
+    waitlistPosition: (id) => {
+      const me = q('SELECT created_at, id FROM waitlist WHERE id = ?').get(id);
+      return me ? Number(q('SELECT COUNT(*) AS n FROM waitlist WHERE created_at < ? OR (created_at = ? AND id <= ?)').get(me.created_at, me.created_at, me.id).n) : null;
+    },
+    waitlistAll: () => q('SELECT * FROM waitlist ORDER BY created_at, id').all(),
+    /** The waitlist signup that belongs to a store: same store address, else same email. */
+    waitlistFor(shop, email) {
+      return q('SELECT * FROM waitlist WHERE store = ? ORDER BY created_at, id LIMIT 1').get(shop)
+        || (email ? q('SELECT * FROM waitlist WHERE email = ? LIMIT 1').get(String(email).toLowerCase()) : undefined)
+        || null;
+    },
+    foundingIds: (limit) => new Set(q('SELECT id FROM waitlist ORDER BY created_at, id LIMIT ?').all(limit).map((r) => r.id)),
   };
 }

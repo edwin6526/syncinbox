@@ -46,6 +46,13 @@ h1{font-size:22px;margin:0;display:flex;gap:10px;align-items:center}h2{font-size
 label{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}input,select{width:100%;max-width:420px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px}
 table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:13px}
 @media(max-width:700px){.row{flex-wrap:wrap}.actions{width:100%;justify-content:flex-start;padding-left:24px}}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;letter-spacing:.12em;background:var(--surface2);padding:2px 10px;border-radius:8px}
+.refrow{display:flex;gap:8px;flex-wrap:wrap}.refrow input{max-width:140px;text-transform:uppercase;letter-spacing:.12em;font-family:ui-monospace,Menlo,Consolas,monospace}
+#ref_code{text-transform:uppercase;letter-spacing:.12em;max-width:160px}
+.bigprice{font-size:40px;font-weight:800;margin:6px 0}.bigprice small{font-size:16px;color:var(--muted);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.tile{background:var(--surface2);border-radius:12px;padding:14px}.tile b{display:block;font-size:24px}.tile span{color:var(--muted);font-size:13.5px}
+.num{text-align:right;font-variant-numeric:tabular-nums}.scroll{overflow-x:auto}textarea{width:100%;font:13px ui-monospace,Menlo,Consolas,monospace;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
 .lang{position:relative;margin-left:auto}.lang summary{list-style:none}.lang summary::-webkit-details-marker{display:none}
 .lang-btn{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:44px;min-width:44px;justify-content:center;font-weight:650;font-size:14px;cursor:pointer}
 .lang-btn:focus-visible{outline:3px solid var(--green);outline-offset:2px}
@@ -170,7 +177,7 @@ export function historyPage(order, orderId, exceptions, events, lang = 'en') {
   <p><a class="btn" href="/app">${esc(T('Back to inbox'))}</a></p></div></div>`;
 }
 
-export function settingsPage(shop, { mock, price, lang = 'en' }) {
+export function settingsPage(shop, { mock, price, lang = 'en', plan = null, siteUrl = '', referralPrice = 25 }) {
   const T = (k, v) => t(lang, k, v);
   const qbText = mock ? T('Connected (demo data)') : shop.qb_realm_id ? T('Connected · company {id}', { id: shop.qb_realm_id }) : T('Not connected');
   const langName = (LANGS.find((l) => l.code === lang) || LANGS[0]).name;
@@ -189,8 +196,100 @@ export function settingsPage(shop, { mock, price, lang = 'en' }) {
     <p><button class="btn primary" type="submit">${esc(T('Save'))}</button></p>
   </form>
   <div class="panel"><h2>QuickBooks</h2><p>${esc(qbText)}</p>${mock ? '' : `<a class="btn" href="/qb/connect">${esc(T(shop.qb_realm_id ? 'Reconnect QuickBooks' : 'Connect QuickBooks'))}</a>`}</div>
-  <div class="panel"><h2>${esc(T('Plan'))}</h2><p>${esc(mock ? T('Demo mode — no billing.') : shop.billing_status === 'active' ? T('Active · US${price}/month, billed by Shopify', { price: shop.plan_price ?? price }) : T('Not subscribed'))}</p></div>
+  <div class="panel"><h2>${esc(T('Plan'))}</h2><p>${esc(mock ? T('Demo mode — no billing.') : shop.billing_status === 'active' ? T('Active · US${price}/month, billed by Shopify', { price: shop.plan_price ?? price }) : T('Not subscribed'))}</p>
+    ${planLine(shop, plan, lang)}</div>
+  ${referralPanel(shop, plan, { lang, siteUrl, referralPrice, standardPrice: price })}
   </div>`;
+}
+
+const PLAN_LABEL = { founding: 'Founding member · US${price}/month', referral: 'Referral price · US${price}/month (code {code})', standard: 'Standard · US${price}/month' };
+function planLine(shop, plan, lang) {
+  if (!plan) return '';
+  return `<p class="meta">${esc(t(lang, PLAN_LABEL[plan.plan], { price: plan.price, code: plan.referredBy || '' }))}</p>`;
+}
+
+function referralPanel(shop, plan, { lang, siteUrl, referralPrice, standardPrice }) {
+  const T = (k, v) => t(lang, k, v);
+  if (!shop.referral_code) return '';
+  const link = siteUrl ? `${siteUrl}/?code=${shop.referral_code}` : '';
+  let use = '';
+  if (plan?.plan === 'standard') {
+    use = `<form method="post" action="/app/referral" class="refform">
+      <label for="ref_code">${esc(T('Have a referral code from another seller? Enter it to pay US${price}/month from now on.', { price: referralPrice }))}</label>
+      <div class="refrow"><input id="ref_code" name="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Za-z0-9]{4}" required placeholder="K7MQ">
+      <button class="btn primary" type="submit">${esc(T('Use code'))}</button></div></form>`;
+  } else if (plan?.plan === 'referral') {
+    use = `<p class="meta">${esc(T("You're using referral code {code}.", { code: plan.referredBy }))}</p>`;
+  } else if (plan?.plan === 'founding') {
+    use = `<p class="meta">${esc(T('You already have the lowest price, so a referral code would not lower it.'))}</p>`;
+  }
+  return `<div class="panel"><h2>${esc(T('Referral code'))}</h2>
+    <p>${esc(T('Your code:'))} <strong class="code">${esc(shop.referral_code)}</strong></p>
+    <p class="meta">${esc(T('Sellers who use your code pay US${price}/month instead of US${standard}.', { price: referralPrice, standard: standardPrice }))}</p>
+    ${link ? `<p class="meta">${esc(T('Share link:'))} <a href="${esc(link)}">${esc(link)}</a></p>` : ''}
+    ${use}</div>`;
+}
+
+/** Shown before the seller approves the subscription in Shopify. */
+export function billingPage(plan, { lang = 'en', trialDays, referralPrice, standardPrice, codeAllowed }) {
+  const T = (k, v) => t(lang, k, v);
+  const why = plan.plan === 'founding' ? T("You're one of the first sellers on the waitlist, so you get the founding price.")
+    : plan.plan === 'referral' ? T('Referral code {code} gives you the referral price.', { code: plan.referredBy })
+    : '';
+  return `<div class="card"><div class="panel">
+  <h1>${esc(T('Your plan'))}</h1>
+  <p class="bigprice">US$${esc(plan.price)}<small>${esc(T(' / month'))}</small></p>
+  <p>${esc(t(lang, PLAN_LABEL[plan.plan], { price: plan.price, code: plan.referredBy || '' }))}</p>
+  ${why ? `<p class="notice ok">${esc(why)}</p>` : ''}
+  <p>${esc(T('The first {days} days are free. Shopify adds the fee to your Shopify bill after that; cancel before then and you pay nothing.', { days: trialDays }))}</p>
+  <form method="post" action="/billing/start">
+    ${codeAllowed ? `<label for="ref_code">${esc(T('Referral code from another seller (optional) — pay US${price}/month instead of US${standard}', { price: referralPrice, standard: standardPrice }))}</label>
+    <input id="ref_code" name="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Za-z0-9]{4}" placeholder="K7MQ">` : ''}
+    <p><button class="btn primary" type="submit">${esc(T('Continue to approve in Shopify'))}</button></p>
+  </form></div></div>`;
+}
+
+// ---- owner's stats page (/admin) ----
+export function adminLoginPage(lang = 'en', configured = true) {
+  const T = (k, v) => t(lang, k, v);
+  return `<div class="card"><div class="panel"><h1>${esc(T('Owner stats'))}</h1>
+  ${configured ? `<form method="post" action="/admin/login"><label for="token">${esc(T('Admin password (ADMIN_TOKEN)'))}</label>
+  <input id="token" name="token" type="password" autocomplete="current-password" required>
+  <p><button class="btn primary" type="submit">${esc(T('Sign in'))}</button></p></form>`
+    : `<p class="notice info">${esc(T('Set ADMIN_TOKEN on the server to use this page.'))}</p>`}</div></div>`;
+}
+
+const countTable = (title, rows, T) => `<div class="panel"><h2>${esc(T(title))}</h2>${rows.length ? `<table><tbody>${rows.map(([k, n]) => `<tr><td>${esc(k)}</td><td class="num">${n}</td></tr>`).join('')}</tbody></table>` : `<p class="meta">${esc(T('None.'))}</p>`}</div>`;
+
+export function adminPage(st, { lang = 'en', mock }) {
+  const T = (k, v) => t(lang, k, v);
+  const tiles = [
+    [T('Waitlist'), st.waitlist],
+    [T('Founding places used'), `${st.foundingUsed} / ${st.foundingLimit}`],
+    [T('Referral codes used'), st.referralsUsed],
+    [T('Installed stores'), st.installed],
+    [T('Paying or in trial'), st.subscribed],
+    [T('Monthly revenue once trials end (US$)'), st.mrr],
+  ].map(([k, v]) => `<div class="tile"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
+  const founding = st.founding.map((w) => `<tr><td class="num">${w.position}</td><td>${esc(w.email)}</td><td>${esc(w.store || '—')}</td><td><code>${esc(w.code)}</code></td><td>${esc(w.installed ? T(w.installed) : T('Not installed yet'))}</td><td>${esc(w.created_at.slice(0, 10))}</td></tr>`).join('');
+  return `<div class="card"><div class="head"><h1>${esc(T('Owner stats'))}</h1><div class="actions"><a class="btn" href="/admin/waitlist.csv">${esc(T('Export waitlist (CSV)'))}</a>${mock ? '' : `<form method="post" action="/admin/logout"><button class="btn" type="submit">${esc(T('Sign out'))}</button></form>`}</div></div>
+  <div class="tiles">${tiles}</div>
+  <div class="panel"><h2>${esc(T('Founding members (first {n} on the waitlist)', { n: st.foundingLimit }))}</h2>
+  <p class="meta">${esc(T('They get US${price}/month automatically when they install, matched by store address or email.', { price: st.foundingPrice }))}</p>
+  ${founding ? `<div class="scroll"><table><thead><tr><th>#</th><th>Email</th><th>${esc(T('Store'))}</th><th>${esc(T('Code'))}</th><th>${esc(T('Installed'))}</th><th>${esc(T('Signed up'))}</th></tr></thead><tbody>${founding}</tbody></table></div>` : `<p class="meta">${esc(T('None.'))}</p>`}</div>
+  ${countTable('Stores by plan', st.byPlan.map(([k, n]) => [T(k), n]), T)}
+  ${countTable('Top referrers', st.topReferrers.map(([k, n]) => [k, n]), T)}
+  ${countTable('Signups by source', st.bySource, T)}
+  ${countTable('Accounting tool', st.byTool, T)}
+  ${countTable('Orders per month', st.byOrders, T)}
+  ${countTable('Would pay US$29/month', st.byPay, T)}
+  ${countTable('Page language', st.byLang, T)}
+  <form class="panel" method="post" action="/admin/import">
+    <h2>${esc(T('Import from Formspree'))}</h2>
+    <p class="meta">${esc(T('Signups collected before the app was online are only in Formspree. In Formspree, open the form and press Export, then paste the CSV here. Emails already on the list are skipped.'))}</p>
+    <label for="csv">CSV</label><textarea id="csv" name="csv" rows="6" required></textarea>
+    <p><button class="btn primary" type="submit">${esc(T('Import'))}</button></p>
+  </form></div>`;
 }
 
 export function installPage(problems = [], lang = 'en') {
