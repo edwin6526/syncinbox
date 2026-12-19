@@ -621,6 +621,7 @@ page: {
     "ko": "SyncInbox 오픈 안내와 동기화 문제에 대한 문의에만 사용합니다. 판매하거나 공유하지 않으며, 언제든 삭제를 요청할 수 있습니다.",
     "zh-Hans": "只会用来通知你 SyncInbox 上线，以及询问你遇到的同步问题。我们不会出售或分享，你也可以随时要求删除。"
   },
+  "Terms of service": { "zh-Hant": "服務條款", "ja": "利用規約", "ko": "서비스 약관", "zh-Hans": "服务条款" },
   "Privacy policy": { "zh-Hant": "隱私權政策", "ja": "プライバシーポリシー", "ko": "개인정보 처리방침", "zh-Hans": "隐私政策" },
   "SyncInbox is a validation-stage concept. Demo orders are illustrative; seller quotes link to their original reviews.": {
     "zh-Hant": "SyncInbox 目前是驗證階段的概念。示範訂單僅供說明；賣家評論都連到原始出處。",

@@ -22,6 +22,7 @@ import { sendEmail, referrerEmail } from './email.js';
 const LANG_MENU_JS = readFileSync(new URL('../public/lang-menu.js', import.meta.url));
 const EMBED_JS = readFileSync(new URL('../public/embed.js', import.meta.url));
 const PRIVACY_HTML = readFileSync(new URL('../public/privacy.html', import.meta.url));
+const TERMS_HTML = readFileSync(new URL('../public/terms.html', import.meta.url));
 
 const DEMO_SHOP = 'demo-store.myshopify.com';
 
@@ -625,6 +626,7 @@ export function createApp(cfg = defaultConfig) {
   });
 
   on('GET', '/privacy', async (req, res) => send(res, 200, PRIVACY_HTML, { 'Cache-Control': 'public, max-age=3600' }));
+  on('GET', '/terms', async (req, res) => send(res, 200, TERMS_HTML, { 'Cache-Control': 'public, max-age=3600' }));
 
   on('GET', '/healthz', async (req, res) => { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); });
 

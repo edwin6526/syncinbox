@@ -217,3 +217,9 @@ test('the privacy policy is served', async () => {
   assert.equal(r.status, 200);
   assert.match(await r.text(), /Privacy Policy[\s\S]*90 days/);
 });
+
+test('the terms of service are served', async () => {
+  const r = await go('/terms');
+  assert.equal(r.status, 200);
+  assert.match(await r.text(), /Terms of Service[\s\S]*Governing law/);
+});
