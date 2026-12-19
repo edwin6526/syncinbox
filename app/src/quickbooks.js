@@ -3,14 +3,34 @@ import { toCents } from './util.js';
 
 export class BooksAuthError extends Error {}
 
-const AUTH_URL = 'https://appcenter.intuit.com/connect/oauth2';
-const TOKEN_URL = 'https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer';
+// OAuth endpoints come from Intuit's discovery document (cached for a day); these are the fallback.
+const FALLBACK = { authorization_endpoint: 'https://appcenter.intuit.com/connect/oauth2',
+  token_endpoint: 'https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer' };
+const DISCOVERY = { production: 'https://developer.api.intuit.com/.well-known/openid_configuration',
+  sandbox: 'https://developer.api.intuit.com/.well-known/openid_sandbox_configuration' };
+const discovered = new Map();
+const isIntuitHttps = (v) => { try { const u = new URL(v); return u.protocol === 'https:' && /(^|\.)intuit\.com$/.test(u.hostname); } catch { return false; } };
+export async function endpoints(cfg) {
+  const key = cfg.qb.environment === 'production' ? 'production' : 'sandbox';
+  const hit = discovered.get(key);
+  if (hit && Date.now() - hit.at < 86400_000) return hit.value;
+  let value = FALLBACK;
+  try {
+    const res = await fetch(DISCOVERY[key], { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(5000) });
+    if (res.ok) {
+      const d = await res.json();
+      if (isIntuitHttps(d.authorization_endpoint) && isIntuitHttps(d.token_endpoint)) value = { authorization_endpoint: d.authorization_endpoint, token_endpoint: d.token_endpoint };
+    }
+  } catch (err) { console.error('[qb discovery]', err.message); }
+  discovered.set(key, { at: value === FALLBACK ? Date.now() - 86400_000 + 600_000 : Date.now(), value }); // retry a failed lookup after 10 min
+  return value;
+}
 const apiBase = (cfg) => (cfg.qb.environment === 'production'
   ? 'https://quickbooks.api.intuit.com'
   : 'https://sandbox-quickbooks.api.intuit.com');
 
-export function buildAuthUrl(cfg, state) {
-  const u = new URL(AUTH_URL);
+export async function buildAuthUrl(cfg, state) {
+  const u = new URL((await endpoints(cfg)).authorization_endpoint);
   u.searchParams.set('client_id', cfg.qb.clientId);
   u.searchParams.set('response_type', 'code');
   u.searchParams.set('scope', 'com.intuit.quickbooks.accounting');
@@ -20,7 +40,7 @@ export function buildAuthUrl(cfg, state) {
 }
 
 async function tokenRequest(cfg, form) {
-  const res = await fetch(TOKEN_URL, {
+  const res = await fetch((await endpoints(cfg)).token_endpoint, {
     method: 'POST',
     headers: {
       Authorization: 'Basic ' + Buffer.from(`${cfg.qb.clientId}:${cfg.qb.clientSecret}`).toString('base64'),

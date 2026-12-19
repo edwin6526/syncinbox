@@ -285,7 +285,7 @@ export function createApp(cfg = defaultConfig) {
     // Opened as the whole tab (QuickBooks can't be framed). The callback finds the store from these cookies,
     // since it arrives without an ID token, and returns to the admin if the seller started there.
     const host = req.embedded ? new URL(req.url, cfg.appUrl).searchParams.get('host') || '-' : '';
-    redirect(res, qb.buildAuthUrl(cfg, state), { 'Set-Cookie': [cookie('si_qbstate', state, { maxAge: 600, secure }),
+    redirect(res, await qb.buildAuthUrl(cfg, state), { 'Set-Cookie': [cookie('si_qbstate', state, { maxAge: 600, secure }),
       cookie('si_qbshop', sign(cfg.sessionSecret, shop.shop), { maxAge: 600, secure }), cookie('si_qbhost', host, { maxAge: host ? 600 : 0, secure })] });
   });
 
