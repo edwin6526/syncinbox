@@ -96,8 +96,18 @@ export async function sendNewExceptions(ctx, shop, { instant = false } = {}) {
 }
 
 // Called every minute: due checks, and the daily digest at DIGEST_HOUR_UTC.
+// Order data is kept for RETENTION_DAYS (see the privacy policy), then deleted.
+export const RETENTION_DAYS = 90;
+let lastPrune = 0;
+export function prune(ctx, now = new Date()) {
+  const r = ctx.repo.pruneOld(new Date(now - RETENTION_DAYS * 86400_000).toISOString());
+  if (r.orders || r.exceptions || r.history) console.log('[prune]', JSON.stringify(r));
+  return r;
+}
+
 export async function tick(ctx, now = new Date()) {
   const { repo, cfg } = ctx;
+  if (now - lastPrune >= 3600_000) { lastPrune = +now; try { prune(ctx, now); } catch (err) { console.error('[prune]', err.message); } }
   for (const shop of repo.activeShops()) {
     if (!cfg.mock && cfg.billing.required && shop.billing_status !== 'active') continue;
     try {

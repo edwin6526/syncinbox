@@ -132,6 +132,16 @@ export function openRepo(dataDir, secret) {
       const vals = keys.map((k) => (TOKEN_COLS.includes(k) ? encrypt(secret, fields[k]) : fields[k]));
       q(`UPDATE shops SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE shop = ?`).run(...vals, shop);
     },
+    // Retention: drop orders, finished items and history older than the cutoff, except what an open item still needs.
+    pruneOld(cutoffIso) {
+      const open = `SELECT shop, order_id FROM exceptions WHERE status = 'open'`;
+      const r = {
+        exceptions: q(`DELETE FROM exceptions WHERE status != 'open' AND COALESCE(resolved_at, updated_at, first_seen_at) < ?`).run(cutoffIso).changes,
+        history: q(`DELETE FROM history WHERE at < ? AND (shop, order_id) NOT IN (${open})`).run(cutoffIso).changes,
+        orders: q(`DELETE FROM orders WHERE created_at < ? AND (shop, order_id) NOT IN (${open})`).run(cutoffIso).changes,
+      };
+      return r;
+    },
     deleteShopData(shop) {
       for (const t of ['history', 'exceptions', 'orders', 'shops']) q(`DELETE FROM ${t} WHERE shop = ?`).run(shop);
     },

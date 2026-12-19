@@ -3,3 +3,9 @@
 [build]
   publish = "site"
   command = ""
+
+# Clean address for the privacy policy page
+[[redirects]]
+  from = "/privacy"
+  to = "/privacy.html"
+  status = 200
