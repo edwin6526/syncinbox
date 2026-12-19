@@ -55,7 +55,8 @@ export const config = {
   adminToken: e.ADMIN_TOKEN || '',
   checks: {
     windowDays: num(e.CHECK_WINDOW_DAYS, 30),
-    graceMinutes: num(e.GRACE_MINUTES, 120),   // connectors post late; don't flag brand-new orders
+    graceMinutes: num(e.GRACE_MINUTES, 120),
+    devGraceMinutes: num(e.DEV_GRACE_MINUTES, 5), // development stores (app reviewers, testing): show results soon   // connectors post late; don't flag brand-new orders
     intervalMinutes: num(e.CHECK_INTERVAL_MINUTES, 60),
     digestHourUtc: num(e.DIGEST_HOUR_UTC, 13), // 13:00 UTC ≈ 8am US Eastern
     stalledMinMissing: num(e.STALLED_MIN_MISSING, 3),

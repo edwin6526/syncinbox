@@ -32,10 +32,10 @@ export function entriesFor(order, entries, match = 'both') {
  * @param entries [{id, docNumber, privateNote, createdAt, totalCents, taxCents}]
  * @returns findings [{orderId, orderName, type, amountCents, currency, detail, fix, entryIds}]
  */
-export function reconcile(orders, entries, { now = Date.now(), graceMinutes = 120, match = 'both' } = {}) {
+export function reconcile(orders, entries, { now = Date.now(), graceMinutes = 120, match = 'both', includeTest = false } = {}) {
   const findings = [];
   for (const o of orders) {
-    if (o.cancelled || o.test) continue;
+    if (o.cancelled || (o.test && !includeTest)) continue;
     const cur = o.currency || 'USD';
     const m = (c) => fmtMoney(c, cur);
     const base = { orderId: o.id, orderName: o.name, amountCents: o.totalCents, currency: cur };

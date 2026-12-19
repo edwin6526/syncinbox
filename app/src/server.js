@@ -217,7 +217,9 @@ export function createApp(cfg = defaultConfig) {
     try {
       const token = await adapters.shopToken(shop);
       // Development stores can only approve test charges.
-      const test = cfg.billing.test || await shopify.isDevStore(cfg, shop.shop, token).catch(() => false);
+      const dev = await shopify.isDevStore(cfg, shop.shop, token).catch(() => false);
+      if (dev !== !!shop.dev_store) repo.updateShop(shop.shop, { dev_store: dev ? 1 : 0 });
+      const test = cfg.billing.test || dev;
       const returnUrl = req.embedded ? shopify.adminAppUrl(cfg, shop.shop, new URL(req.url, cfg.appUrl).searchParams.get('host')) : undefined;
       r = await shopify.createSubscription(cfg, shop.shop, token, { price: plan.price, plan: plan.plan, trialDays: trialLeft(shop), test, ...(returnUrl ? { returnUrl } : {}) });
     } catch (err) { return reauthorize(res, shop, err); }

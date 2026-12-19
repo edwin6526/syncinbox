@@ -71,7 +71,9 @@ export async function runCheck(ctx, shopName) {
   }
 
   repo.upsertOrders(shop.shop, orders);
-  const findings = reconcile(orders, entries, { graceMinutes: cfg.checks.graceMinutes, match: cfg.qb.match });
+  // Development stores (app reviewers, trying the app out) only have test orders: check those too, and sooner.
+  const dev = !!shop.dev_store;
+  const findings = reconcile(orders, entries, { graceMinutes: dev ? cfg.checks.devGraceMinutes : cfg.checks.graceMinutes, match: cfg.qb.match, includeTest: dev });
   const { opened, resolved } = applyFindings(repo, shop.shop, findings, new Set(orders.map((o) => o.id)));
 
   const stalled = looksStalled(findings, entries, cfg.checks.stalledMinMissing);
