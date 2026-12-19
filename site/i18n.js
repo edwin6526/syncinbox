@@ -15,6 +15,18 @@ languages: [
   {"code": "zh-Hans", "name": "简体中文", "sub": "Simplified Chinese"}
 ],
 page: {
+  "How do I pay?": {
+    "zh-Hant": "怎麼付款？",
+    "ja": "お支払い方法は？",
+    "ko": "결제는 어떻게 하나요?",
+    "zh-Hans": "怎么付款？"
+  },
+  "Through your Shopify bill. The monthly fee is added to the invoice Shopify already sends you and is paid with the credit card saved in your Shopify account, so there's no separate card number to enter.": {
+    "zh-Hant": "透過你的 Shopify 帳單付款。月費會加在 Shopify 原本就寄給你的帳單裡，用你在 Shopify 帳號上已綁定的信用卡支付，不需要另外輸入卡號。",
+    "ja": "Shopify の請求書でお支払いいただきます。月額料金は Shopify から届く請求書に追加され、Shopify アカウントに登録済みのクレジットカードで支払われるため、カード番号を別途入力する必要はありません。",
+    "ko": "Shopify 청구서로 결제합니다. 월 요금은 Shopify에서 이미 받고 계신 청구서에 추가되고, Shopify 계정에 등록된 신용카드로 결제되므로 카드 번호를 따로 입력할 필요가 없습니다.",
+    "zh-Hans": "通过你的 Shopify 账单付款。月费会加在 Shopify 原本就发给你的账单里，用你在 Shopify 账户上已绑定的信用卡支付，不需要另外输入卡号。"
+  },
   "The pain": {
     "zh-Hant": "痛點",
     "ja": "課題",
