@@ -3,7 +3,7 @@
 client_id = "YOUR_SHOPIFY_API_KEY"
 name = "SyncInbox"
 application_url = "https://your-app.example.com/app"
-embedded = false
+embedded = false  # SyncInbox opens in its own tab; see docs/3-4-setup-and-launch.md about embedded apps
 
 [access_scopes]
 scopes = "read_orders"

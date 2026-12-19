@@ -53,11 +53,19 @@ export function createApp(cfg = defaultConfig) {
   }
 
   // Returns the signed-in, installed, paid-up shop — or handles the redirect and returns null.
+  const shopFromQuery = (req) => {
+    const v = (new URL(req.url, cfg.appUrl).searchParams.get('shop') || '').trim().toLowerCase();
+    return shopify.isValidShop(v) ? v : null;
+  };
+
   async function requireShop(req, res) {
     let shop;
     if (cfg.mock) { await ensureDemoShop(); shop = repo.getShop(DEMO_SHOP); } else {
       const name = session(req);
       shop = name && repo.getShop(name);
+      // Shopify opens the app with ?shop=…: (re)install for that store if it isn't the signed-in one.
+      const wanted = shopFromQuery(req);
+      if (wanted && (!shop || shop.shop !== wanted || shop.status !== 'active')) { redirect(res, `/auth?shop=${encodeURIComponent(wanted)}`); return null; }
       if (!shop || shop.status !== 'active') { redirect(res, '/'); return null; }
       if (cfg.billing.required && shop.billing_status !== 'active') { redirect(res, '/billing/start'); return null; }
     }
@@ -75,6 +83,8 @@ export function createApp(cfg = defaultConfig) {
   // ---- install & auth ----
   on('GET', '/', async (req, res) => {
     if (cfg.mock) return redirect(res, '/app');
+    const wanted = shopFromQuery(req);
+    if (wanted && session(req) !== wanted) return redirect(res, `/auth?shop=${encodeURIComponent(wanted)}`);
     if (session(req) && repo.getShop(session(req))?.status === 'active') return redirect(res, '/app');
     page(req, res, 'Install', V.installPage(configProblems(cfg), req.lang));
   });

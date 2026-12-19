@@ -529,6 +529,15 @@ var GOATCOUNTER_CODE=""; // ← paste your GoatCounter code here (the part befor
 if(GOATCOUNTER_CODE){var gc=document.createElement("script");gc.async=true;gc.src="https://gc.zgo.at/count.js";gc.setAttribute("data-goatcounter","https://"+GOATCOUNTER_CODE+".goatcounter.com/count");document.head.appendChild(gc);}
 function track(name){try{if(window.goatcounter&&window.goatcounter.count){window.goatcounter.count({path:name,title:name,event:true});}}catch(_){}}
 document.querySelectorAll('a[href="#waitlist"],a[href="#demo"]').forEach(function(a){a.addEventListener("click",function(){track("click-"+a.getAttribute("href").slice(1));});});
+/* Where the visitor came from, sent with the waitlist form so Formspree shows which post works.
+   Share links like ?ref=reddit-shopify; otherwise the referring site's name is used, or "direct". */
+var SIGNUP_SOURCE=(function(){
+  var clean=function(v){return String(v||"").toLowerCase().replace(/[^a-z0-9._-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);};
+  var q=new URLSearchParams(location.search),s=clean(q.get("ref")||q.get("utm_source"));
+  if(!s&&document.referrer){try{var h=new URL(document.referrer).hostname;if(h&&h!==location.hostname)s=clean(h.replace(/^www\./,""));}catch(e){}}
+  try{if(s)sessionStorage.setItem("si-src",s);else s=sessionStorage.getItem("si-src")||"";}catch(e){}
+  return s||"direct";
+})();
 var FORMSPREE_ID="xqpbbpqe"; // ← paste your Formspree form ID here, e.g. "xyzabcde"
 var form=document.getElementById("waitForm"),msg=document.getElementById("formMsg"),submitBtn=document.getElementById("submitBtn");
 var lastMsg=null; // re-shown in the new language when the language changes
@@ -544,6 +553,8 @@ form.addEventListener("submit",function(e){
   if(!FORMSPREE_ID){say(false,"The waitlist isn't connected yet. Please check back soon.");return;}
   var data=new FormData(form);
   data.append("_subject","SyncInbox waitlist: "+email);
+  data.append("source",SIGNUP_SOURCE);
+  data.append("page_language",SI.lang());
   submitBtn.disabled=true;submitBtn.textContent=t("Sending…");
   fetch("https://formspree.io/f/"+encodeURIComponent(FORMSPREE_ID),{method:"POST",body:data,headers:{Accept:"application/json"}})
     .then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,j:j};});})

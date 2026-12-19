@@ -1,0 +1,52 @@
+# 隱私權政策草稿（英文，送審用）
+
+**還不能直接公開。** 要先把 `[…]` 換成真的資料，最好也請懂法律的人看一次。填好後告訴我，我會把它做成網站上的一頁（例如 `…netlify.app/privacy`），並在網站頁尾加上連結。
+
+內容是照 SyncInbox 程式**目前實際存的資料**寫的；程式改了要跟著改。
+
+---
+
+# SyncInbox Privacy Policy
+
+Last updated: [date]
+
+SyncInbox ("we") is operated by [your name or company], [city, country]. Contact: [support email].
+
+## What SyncInbox does
+SyncInbox compares a Shopify store's orders with the entries in the store's QuickBooks Online company and lists orders that did not sync correctly.
+
+## Information we collect
+When a merchant installs SyncInbox:
+- **Store details:** the store's myshopify.com address, and access tokens that Shopify and QuickBooks give us (stored encrypted).
+- **Order data:** for each order from the last 30 days, its ID, order number, creation date, currency, total, tax, discount and payment status.
+- **Accounting data:** the QuickBooks company ID. To compare, we read recent sales entries (document number, memo, date, total and tax) but keep only the IDs of entries that have a problem.
+- **Settings:** the email address that alerts are sent to, the alert schedule, and the language used in the app.
+- **Activity log:** what SyncInbox found and the actions the merchant took (for example, "voided duplicate SalesReceipt:123").
+
+We do **not** collect or store customers' names, addresses, email addresses, phone numbers or payment details.
+
+On our website, the waitlist form collects the email address and answers a visitor enters, the page language, and the website or link the visitor came from.
+
+## How we use it
+Only to run SyncInbox: to find sync problems, to post or void entries in QuickBooks when the merchant asks us to, to send the alert emails the merchant chose, and to answer support requests. We do not sell or share this information, and we do not use it for advertising.
+
+## Service providers
+- [hosting provider, e.g. Render] — runs the app and stores its database.
+- [email provider, e.g. Resend] — sends alert emails.
+- Formspree — receives waitlist form submissions from our website.
+- Shopify and Intuit (QuickBooks) — the platforms the merchant connects.
+
+## Retention and deletion
+- When a merchant uninstalls SyncInbox, we stop accessing the store and delete the Shopify access token right away.
+- When Shopify asks us to erase a store's data (the `shop/redact` request, sent after uninstalling), we delete all data for that store.
+- Because we store no customer personal data, customer data and deletion requests from Shopify have nothing to return or delete; we still answer them.
+- A merchant or waitlist member can ask us to delete their information at any time at [support email].
+
+## Security
+Access tokens are encrypted in our database. Connections to SyncInbox use HTTPS.
+
+## Changes
+We will update this page if this policy changes, and change the date at the top.
+
+## Contact
+[support email]

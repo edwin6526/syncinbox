@@ -2,7 +2,7 @@
 
 找出 Shopify 訂單同步到 QuickBooks 時出的錯（漏單、重複、稅額錯、金額錯），集中在一個收件匣，一鍵處理。
 
-這份程式照著 landing page「製作筆記」的 MVP 階段 2～5 做：
+這份程式照著製作筆記的 MVP 階段 2～5 做：
 
 | 製作筆記的階段 | 完成標準 | 程式裡對應的功能 |
 |---|---|---|
@@ -27,9 +27,11 @@ npm run demo
 npm test
 ```
 
-共 25 項測試：比對規則、完整的網頁操作流程，以及用模擬回應測試的真實 Shopify／QuickBooks API 程式路徑。
+共 39 項測試：比對規則、完整的網頁操作流程、五種語言，以及用模擬回應測試的真實 Shopify／QuickBooks API 程式路徑。
 
 ## 接上真的 Shopify 和 QuickBooks
+
+**照順序的完整步驟在 repo 根目錄的 `docs/3-4-setup-and-launch.md`**（部署到 Render → Shopify → QuickBooks → 完整測試 → 送審）。以下是概要。
 
 1. **Shopify Partner 帳號**（免費）：在 partners.shopify.com 建一個 app，拿到 API key 和 secret，並建一個開發用商店（development store）。
 2. **Intuit Developer 帳號**（免費）：在 developer.intuit.com 建一個 app，拿到 Client ID 和 Secret，先用 sandbox 公司測試。Redirect URI 填 `https://你的網址/qb/callback`。

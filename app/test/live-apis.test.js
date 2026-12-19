@@ -106,3 +106,24 @@ test('a broken QuickBooks connection is reported once by email, not thrown', asy
   assert.equal(s.connection_alerted, 1);
   qbFail = false;
 });
+
+test('Shopify opening the app with ?shop= starts the install for that store', async () => {
+  await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${app.server.address().port}`;
+  try {
+    const go = (p, headers = {}) => realFetch(base + p, { redirect: 'manual', headers });
+    for (const p of ['/?shop=new-store.myshopify.com', '/app?shop=new-store.myshopify.com&hmac=x&host=y']) {
+      const r = await go(p);
+      assert.equal(r.status, 302, p);
+      assert.equal(r.headers.get('location'), '/auth?shop=new-store.myshopify.com', p);
+    }
+    // a bad shop value is ignored, not passed on
+    assert.equal((await go('/app?shop=evil.example.com')).headers.get('location'), '/');
+    // the store already signed in goes straight to its inbox
+    const cookie = `si_session=${encodeURIComponent((await import('../src/web.js')).sign('k'.repeat(40), SHOP))}`;
+    assert.equal((await go(`/?shop=${SHOP}`, { Cookie: cookie })).headers.get('location'), '/app');
+    assert.equal((await go(`/app?shop=${SHOP}`, { Cookie: cookie })).status, 200);
+  } finally {
+    await new Promise((r) => app.server.close(r));
+  }
+});
