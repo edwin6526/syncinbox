@@ -9,7 +9,7 @@
 | 2. 骨架 | 能列出 missing / duplicate / tax / amount 四類異常 | Shopify OAuth 安裝、拉訂單（`src/shopify.js`）、比對引擎（`src/reconcile.js`）、異常收件匣頁 |
 | 3. 處理 | 賣家能自己清掉一筆異常 | 一鍵重試（補記到 QuickBooks）、作廢重複的那筆、標記已修正／忽略、CSV 匯出、每筆訂單的同步紀錄頁 |
 | 4. 警報 | 異常當天就被通知，不等月底 | 每日彙總或即時 email；QuickBooks 斷線、connector 停擺也會寄信（`src/sync.js`、`src/email.js`） |
-| 5. 上架 | 通過審核、能收第一筆 US$29 | Shopify 訂閱計費（US$29，創始會員 US$19，7 天試用）、必要的隱私 webhook、上架清單（`docs/launch-checklist.md`） |
+| 5. 上架 | 通過審核、能收第一筆 US$29 | Shopify 訂閱計費（US$29，創始會員 US$19，前 30 天免費試用）、必要的隱私 webhook、上架清單（`docs/launch-checklist.md`） |
 
 需要 Node.js 22.13 以上，不用安裝任何套件（資料庫用 Node 內建的 SQLite）。
 

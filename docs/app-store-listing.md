@@ -26,7 +26,7 @@ SyncInbox works next to the connector you already use. Every hour it compares yo
 - **Five languages:** English, 繁體中文, 日本語, 한국어, 简体中文.
 - **Read-only on Shopify:** SyncInbox only reads order numbers and totals. It never edits your orders and does not store customer names, addresses or emails.
 
-**Pricing:** US$29/month, 7-day free trial, billed through your Shopify invoice.
+**Pricing:** US$29/month, first 30 days free, billed through your Shopify invoice.
 
 **Key features (3–5 short bullets, if the form asks):**
 - Hourly Shopify ↔ QuickBooks Online order check

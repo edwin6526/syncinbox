@@ -42,7 +42,7 @@ export const config = {
     price: num(e.PRICE_USD, 29),
     foundingPrice: num(e.FOUNDING_PRICE_USD, 19),
     foundingList: list(e.FOUNDING_EMAILS), // emails or myshopify domains of founding members
-    trialDays: num(e.TRIAL_DAYS, 7),
+    trialDays: num(e.TRIAL_DAYS, 30),
   },
   checks: {
     windowDays: num(e.CHECK_WINDOW_DAYS, 30),

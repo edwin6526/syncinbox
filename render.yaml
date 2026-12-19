@@ -47,6 +47,8 @@ services:
         value: "1"
       - key: BILLING_TEST        # keep 1 until Shopify approves the app
         value: "1"
+      - key: TRIAL_DAYS          # free trial: the first 30 days
+        value: "30"
       - key: FOUNDING_EMAILS
         sync: false
       - key: RESEND_API_KEY

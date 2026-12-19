@@ -15,6 +15,12 @@ languages: [
   {"code": "zh-Hans", "name": "简体中文", "sub": "Simplified Chinese"}
 ],
 page: {
+  "<strong>First 30 days free</strong> — cancel before then and you pay nothing": {
+    "zh-Hant": "<strong>前 30 天免費</strong>，在這之前取消不用付任何費用",
+    "ja": "<strong>最初の 30 日間は無料</strong>。その前に解約すれば料金はかかりません",
+    "ko": "<strong>처음 30일 무료</strong> — 그 전에 해지하면 요금이 없습니다",
+    "zh-Hans": "<strong>前 30 天免费</strong>，在此之前取消无需支付任何费用"
+  },
   "How do I pay?": {
     "zh-Hant": "怎麼付款？",
     "ja": "お支払い方法は？",
