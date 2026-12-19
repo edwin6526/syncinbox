@@ -19,26 +19,26 @@
 ## 2. App introduction（100 字以內）
 
 ```
-Find every Shopify order that didn't reach QuickBooks Online, and fix it before month-end.
+Find store orders that never reached QuickBooks Online. Fix each one before month-end.
 ```
-（90 / 100）
+（86 / 100）。商店頁文案不能出現「Shopify」這個字。
 
 ## 3. App details（500 字以內）
 
 ```
-SyncInbox works next to the sync connector you already use. Every hour it compares your recent Shopify orders with QuickBooks Online and lists only what doesn't match: orders missing from your books, sales posted twice, wrong tax and wrong totals. Each item shows the reason and a fix. Post a missing order, void an extra copy after a preview, or mark it fixed, and the next check confirms it. Email alerts tell you the same day, and a CSV export and order history keep your accountant in the loop.
+SyncInbox works next to the sync connector you already use. Every hour it compares your recent store orders with QuickBooks Online and lists only what doesn't match: orders missing from your books, sales posted twice, wrong tax and wrong totals. Each item shows the reason and a fix. Post a missing order, void an extra copy after a preview, or mark it fixed, and the next check confirms it. Email alerts tell you the same day, and a CSV export and order history keep your accountant in the loop.
 ```
-（498 / 500）
+（496 / 500）
 
 ## 4. Features（每條 80 字以內，一條一格）
 
 ```
-Hourly check of Shopify orders against QuickBooks Online
+Hourly check of your store orders against QuickBooks Online
 One inbox for missing, duplicate, tax and amount problems
 Post a missing order to QuickBooks in one click
 Void duplicate entries safely, with a preview first
 Same-day email alerts and a CSV export for your accountant
-Read-only on Shopify: never changes your orders
+Read-only access to orders: never changes them
 ```
 
 ## 5. 截圖（Screenshots，1600×900，依序上傳）
