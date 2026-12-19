@@ -1,0 +1,5 @@
+# Netlify publishes only the landing page in site/. The app/ folder is the MVP server
+# (Node.js) and needs its own host, such as Render or Railway.
+[build]
+  publish = "site"
+  command = ""

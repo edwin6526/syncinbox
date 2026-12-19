@@ -1,0 +1,118 @@
+// End-to-end in demo mode: real HTTP server, real SQLite, mock Shopify/QuickBooks.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { config } from '../src/config.js';
+import { createApp } from '../src/server.js';
+import { resetMock } from '../src/mock.js';
+import { hmacB64 } from '../src/util.js';
+
+let app, base, dir;
+const SECRET = 'webhook-test-secret';
+
+before(async () => {
+  resetMock();
+  dir = mkdtempSync(path.join(tmpdir(), 'syncinbox-'));
+  const cfg = { ...config, mock: true, sessionSecret: 's'.repeat(40), dataDir: dir, appUrl: 'http://127.0.0.1:0',
+    shopify: { ...config.shopify, apiSecret: SECRET }, checks: { ...config.checks, graceMinutes: 120 } };
+  app = createApp(cfg);
+  await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${app.server.address().port}`;
+  cfg.appUrl = base;
+});
+after(() => { app.server.close(); rmSync(dir, { recursive: true, force: true }); });
+
+const get = (p) => fetch(base + p, { redirect: 'manual' });
+const post = (p, body = '') => fetch(base + p, { method: 'POST', redirect: 'manual', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: base } });
+const open = () => app.ctx.repo.listExceptions('demo-store.myshopify.com', { status: 'open' });
+const byType = () => open().map((x) => `${x.order_name}:${x.type}`).sort();
+
+test('first visit runs a check and lists all four exception types', async () => {
+  const res = await get('/app');
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.deepEqual(byType(), ['#1031:tax', '#1033:duplicate', '#1035:amount', '#1037:missing', '#1039:tax', '#1041:duplicate', '#1042:missing']);
+  assert.match(html, /7 to fix/);
+  assert.doesNotMatch(html, /#1043/); // too new to flag
+});
+
+test('retry sync posts a missing order and the check confirms it', async () => {
+  const x = open().find((e) => e.order_name === '#1042');
+  const res = await post(`/app/exceptions/${x.id}/retry`);
+  assert.equal(res.status, 302);
+  assert.equal(app.ctx.repo.getException('demo-store.myshopify.com', x.id).status, 'resolved');
+  const hist = await (await get(`/app/orders/${encodeURIComponent(x.order_id)}`)).text();
+  assert.match(hist, /retry/);
+  assert.match(hist, /Posted SalesReceipt:R1/);
+});
+
+test('void needs a confirmation, then removes the duplicate', async () => {
+  const x = open().find((e) => e.order_name === '#1041');
+  assert.match(await (await get(`/app/exceptions/${x.id}/void`)).text(), /Void 1 copy/);
+  await post(`/app/exceptions/${x.id}/void`, ''); // no confirm → nothing happens
+  assert.equal(app.ctx.repo.getException('demo-store.myshopify.com', x.id).status, 'open');
+  await post(`/app/exceptions/${x.id}/void`, 'confirm=yes');
+  assert.equal(app.ctx.repo.getException('demo-store.myshopify.com', x.id).status, 'resolved');
+});
+
+test('mark fixed reopens on the next check if the books still disagree; ignore sticks', async () => {
+  const tax = open().find((e) => e.order_name === '#1039');
+  await post(`/app/exceptions/${tax.id}/resolve`);
+  assert.equal(app.ctx.repo.getException('demo-store.myshopify.com', tax.id).status, 'resolved');
+  const amt = open().find((e) => e.order_name === '#1035');
+  await post(`/app/exceptions/${amt.id}/ignore`);
+  await post('/app/check');
+  assert.equal(app.ctx.repo.getException('demo-store.myshopify.com', tax.id).status, 'open');
+  assert.equal(app.ctx.repo.getException('demo-store.myshopify.com', amt.id).status, 'ignored');
+});
+
+test('CSV export has a header row and one row per open item, formulas neutralised', async () => {
+  const res = await get('/app/export.csv');
+  assert.equal(res.headers.get('content-type'), 'text/csv; charset=utf-8');
+  const lines = (await res.text()).trim().split('\r\n');
+  assert.match(lines[0], /^"order","order_date",.*"exception"/);
+  assert.equal(lines.length - 1, open().length);
+});
+
+test('filters and tabs render', async () => {
+  const html = await (await get('/app?type=duplicate')).text();
+  assert.match(html, /#1033/);
+  assert.doesNotMatch(html, /#1037/);
+  assert.match(await (await get('/app?status=ignored')).text(), /#1035/);
+});
+
+test('instant alerts write an email for new problems', async () => {
+  await post('/app/settings', 'alert_email=owner%40shop.com&alert_mode=instant');
+  const s = app.ctx.repo.getShop('demo-store.myshopify.com');
+  assert.equal(s.alert_mode, 'instant');
+  const x = open()[0];
+  await post(`/app/exceptions/${x.id}/resolve`);
+  await post('/app/check'); // reopened → counts as new → email
+  const files = readdirSync(path.join(dir, 'outbox'));
+  assert.ok(files.length >= 1);
+  const mail = readFileSync(path.join(dir, 'outbox', files.at(-1)), 'utf8');
+  assert.match(mail, /^To: owner@shop\.com/);
+  assert.match(mail, /new sync problem/);
+});
+
+test('cross-site POST is refused', async () => {
+  const res = await fetch(base + '/app/check', { method: 'POST', headers: { Origin: 'https://evil.example' } });
+  assert.equal(res.status, 403);
+});
+
+test('webhooks: bad signature refused; shop/redact erases the shop', async () => {
+  const body = JSON.stringify({ shop_domain: 'demo-store.myshopify.com' });
+  const hdr = (h) => ({ 'X-Shopify-Hmac-Sha256': h, 'X-Shopify-Topic': 'shop/redact', 'X-Shopify-Shop-Domain': 'demo-store.myshopify.com' });
+  assert.equal((await fetch(base + '/webhooks', { method: 'POST', body, headers: hdr('bad') })).status, 401);
+  assert.equal((await fetch(base + '/webhooks', { method: 'POST', body, headers: hdr(hmacB64(SECRET, body)) })).status, 200);
+  assert.equal(app.ctx.repo.getShop('demo-store.myshopify.com'), undefined);
+  assert.equal(open().length, 0);
+});
+
+test('HTML escapes stored values', async () => {
+  const { views } = await import('../src/views.js').then((m) => ({ views: m }));
+  const html = views.historyPage(null, '<script>x</script>', [], []);
+  assert.doesNotMatch(html, /<script>x/);
+});

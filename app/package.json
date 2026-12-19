@@ -1,0 +1,13 @@
+{
+  "name": "syncinbox",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Exception inbox for Shopify → QuickBooks sync failures",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "demo": "MOCK=1 node --disable-warning=ExperimentalWarning src/server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 \"test/*.test.js\""
+  }
+}

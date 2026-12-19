@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>SyncInbox — Shopify sync failures, caught before month-end</title>
+<meta name="description" content="Orders missing from QuickBooks, duplicate sales, wrong tax. SyncInbox puts every failed Shopify sync in one inbox with the reason and a one-click fix. Join the waitlist.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SyncInbox">
+<meta property="og:title" content="SyncInbox — catch Shopify → QuickBooks sync failures before month-end">
+<meta property="og:description" content="Missing orders, duplicate sales, wrong tax: every failed sync in one inbox, with the reason and a one-click fix. Join the waitlist.">
+<meta property="og:url" content="https://resilient-pithivier-3f11ff.netlify.app/">
+<meta property="og:image" content="https://resilient-pithivier-3f11ff.netlify.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SyncInbox — catch Shopify → QuickBooks sync failures before month-end">
+<meta name="twitter:description" content="Missing orders, duplicate sales, wrong tax: every failed sync in one inbox, with the reason and a one-click fix.">
+<meta name="twitter:image" content="https://resilient-pithivier-3f11ff.netlify.app/og-image.png">
+<style>
+:root{
+  --bg:#f4f6f3; --surface:#ffffff; --surface2:#eef2ec; --ink:#14201a; --muted:#5b6b60;
+  --line:#d9e2d8; --green:#008060; --green-dark:#004c3f; --green-soft:#e3f1ea;
+  --amber:#b45309; --amber-bg:#fef3c7; --red:#b91c1c; --red-bg:#fee2e2; --blue:#1d4ed8; --blue-bg:#dbeafe;
+  --shadow:0 18px 45px rgba(0,60,45,.13); --radius:18px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0d1512;--surface:#16211b;--surface2:#1c2a21;--ink:#e8f0ea;--muted:#a7b8ac;--line:#2a3a2f;
+  --green:#3ecf9b;--green-dark:#a7e8cd;--green-soft:#173328;--amber:#fbbf24;--amber-bg:#3a2c07;
+  --red:#fca5a5;--red-bg:#3d1515;--blue:#93c5fd;--blue-bg:#16294d;--shadow:0 18px 45px rgba(0,0,0,.45);}
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;
+ padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,input,select{min-height:44px;font:inherit}
+a{color:var(--green)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+nav{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 0;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.02em}
+.logo-mark{width:36px;height:36px;border-radius:10px;background:var(--green);display:grid;place-items:center;color:#fff;flex:none}
+@media(prefers-color-scheme:dark){.logo-mark{color:#06231a}}
+nav .links{display:flex;gap:6px;flex-wrap:wrap}
+nav .links a{color:var(--muted);text-decoration:none;padding:10px 12px;border-radius:999px;font-weight:600;font-size:15px}
+nav .links a:hover{background:var(--surface2);color:var(--ink)}
+.hero{display:grid;grid-template-columns:1.02fr 1.15fr;gap:44px;align-items:center;padding:44px 0 64px}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;background:var(--green-soft);color:var(--green-dark);
+ padding:6px 14px;border-radius:999px;font-size:13.5px;font-weight:700}
+h1{font-size:clamp(36px,5.4vw,58px);line-height:1.08;letter-spacing:-.03em;margin:18px 0 16px}
+h1 .hl{color:var(--green)}
+.lede{font-size:19px;color:var(--muted);margin:0 0 26px;max-width:34em}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;text-decoration:none;
+ padding:13px 24px;border-radius:12px;font-weight:700;font-size:16px;background:var(--green);color:#fff;min-height:48px}
+@media(prefers-color-scheme:dark){.btn{color:#06231a}}
+.btn.secondary{background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+.btn:hover{filter:brightness(1.07)}
+.micro{color:var(--muted);font-size:14px;margin-top:14px}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:34px;padding-top:24px;border-top:1px solid var(--line)}
+.stat b{display:block;font-size:26px;letter-spacing:-.02em}
+.stat span{color:var(--muted);font-size:13.5px}
+/* inbox demo */
+.inbox{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.inbox-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.inbox-head h2{font-size:17px;margin:0;display:flex;gap:10px;align-items:center}
+.badge{background:var(--red-bg);color:var(--red);font-weight:800;border-radius:999px;padding:2px 11px;font-size:14px}
+.badge.clear{background:var(--green-soft);color:var(--green-dark)}
+.filters{display:flex;gap:8px;padding:14px 20px 4px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:7px 15px;cursor:pointer;font-weight:650;font-size:14px;min-height:38px}
+.chip[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+@media(prefers-color-scheme:dark){.chip[aria-pressed="true"]{color:#06231a}}
+.rows{padding:10px 12px}
+.row{display:flex;gap:14px;align-items:flex-start;padding:14px 10px;border-radius:12px}
+.row+.row{border-top:1px solid var(--line)}
+.row.done{opacity:.45}
+.row.done .row-title{text-decoration:line-through}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:8px;flex:none}
+.dot.red{background:var(--red)} .dot.amber{background:var(--amber)} .dot.blue{background:var(--blue)}
+.row-main{flex:1;min-width:0}
+.row-title{font-weight:700}
+.row-meta{color:var(--muted);font-size:14px}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:6px;padding:1px 8px;margin-left:8px;vertical-align:2px}
+.tag.red{background:var(--red-bg);color:var(--red)} .tag.amber{background:var(--amber-bg);color:var(--amber)} .tag.blue{background:var(--blue-bg);color:var(--blue)}
+.row-actions{display:flex;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+.small-btn{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:8px 14px;cursor:pointer;font-weight:650;font-size:14px;min-height:40px}
+.small-btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+.small-btn:disabled{opacity:.45;cursor:not-allowed}
+@media(prefers-color-scheme:dark){.small-btn.primary{color:#06231a}}
+.inbox-foot{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 20px;border-top:1px solid var(--line);flex-wrap:wrap;background:var(--surface2)}
+.inbox-foot p{margin:0;color:var(--muted);font-size:14px}
+.empty{padding:34px 20px;text-align:center;color:var(--muted)}
+section{padding:56px 0}
+section h2{font-size:clamp(27px,3.6vw,38px);letter-spacing:-.025em;line-height:1.15;margin:0 0 12px}
+.sub{color:var(--muted);font-size:17.5px;max-width:44em;margin:0 0 32px}
+.quotes{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.quote{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;display:flex;flex-direction:column;gap:14px}
+.quote blockquote{margin:0;font-size:17.5px;line-height:1.5;font-weight:600}
+.quote figcaption{color:var(--muted);font-size:14px;margin-top:auto}
+.quote figcaption a{font-weight:650}
+.pain-label{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--red)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:26px}
+.step .num{width:38px;height:38px;border-radius:11px;background:var(--green-soft);color:var(--green-dark);display:grid;place-items:center;font-weight:800;font-size:17px;margin-bottom:14px}
+.step h3{margin:0 0 8px;font-size:18.5px}.step p{margin:0;color:var(--muted)}
+.scope{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.scope-card{border-radius:var(--radius);padding:28px;border:1px solid var(--line);background:var(--surface)}
+.scope-card.yes{background:var(--green-dark);color:#eafff5;border:0}
+@media(prefers-color-scheme:dark){.scope-card.yes{background:#0f3d2c}}
+.scope-card h3{margin:0 0 16px;font-size:20px}
+.scope-card ul{margin:0;padding:0;list-style:none;display:grid;gap:11px}
+.scope-card li{display:flex;gap:10px;align-items:flex-start}
+.scope-card li svg{flex:none;margin-top:4px}
+.scope-card.no li{color:var(--muted)}
+.price-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;align-items:start}
+.price-card{background:var(--surface);border:2px solid var(--green);border-radius:var(--radius);padding:32px}
+.price{font-size:52px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.price small{font-size:17px;color:var(--muted);font-weight:600}
+.price-card ul{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:10px;color:var(--muted)}
+.price-card li{display:flex;gap:10px}.price-card li svg{flex:none;margin-top:4px;color:var(--green)}
+.waitlist{position:relative;background:var(--surface2);border:1px solid var(--line);border-radius:var(--radius);padding:32px}
+.waitlist h3{margin:0 0 8px;font-size:21px}.waitlist p{color:var(--muted);margin:0 0 18px}
+form{display:grid;gap:10px}
+input[type=email],input[type=text]{width:100%;padding:13px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+.msg{font-size:14.5px;min-height:22px}.msg.ok{color:var(--green-dark);font-weight:650}.msg.err{color:var(--red);font-weight:650}
+.goal-label{font-size:13.5px;color:var(--muted)}
+select{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:16px}
+input[type=email],input[type=text]{font-size:16px}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
+legend{font-size:13.5px;color:var(--muted);margin-bottom:4px;padding:0}
+.radio{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;font-size:15px}
+.radio input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--green)}
+.radio:has(input:checked){border-color:var(--green)}
+.founding{display:flex;gap:12px;align-items:flex-start;margin-top:22px;padding:16px 18px;border-radius:14px;background:var(--green-soft);color:var(--green-dark)}
+.founding b{display:block;font-size:17px}
+.founding span{font-size:14.5px}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.faq{display:grid;gap:10px;max-width:820px}
+.faq details{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px 20px}
+.faq summary{cursor:pointer;font-weight:700;font-size:17px;padding:14px 0;list-style-position:outside}
+.faq details p{margin:0 0 16px;color:var(--muted)}
+/* builder notes */
+.builder{background:var(--surface);border:1px dashed var(--green);border-radius:var(--radius);padding:34px}
+.builder h2{font-size:28px}
+.builder h3{margin:28px 0 10px;font-size:18.5px}
+.builder p,.builder li{color:var(--muted)}
+.builder strong{color:var(--ink)}
+.builder ul{padding-left:20px;display:grid;gap:7px}
+.math{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
+.math div{background:var(--surface2);border-radius:14px;padding:18px}
+.math b{display:block;font-size:24px;color:var(--ink)}
+.math span{font-size:13.5px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:13px;letter-spacing:.04em}
+footer{padding:36px 0 48px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);margin-top:20px}
+@media(max-width:900px){
+ .hero{grid-template-columns:1fr;padding-top:24px;gap:34px}
+ .quotes,.steps,.scope,.price-grid,.math{grid-template-columns:1fr}
+ section{padding:42px 0}
+ .row{flex-wrap:wrap}.row-actions{width:100%;justify-content:flex-start;padding-left:24px}
+ .builder{padding:24px}
+ table,thead,tbody,tr,th,td{display:block}
+ thead{display:none} tr{border-bottom:1px solid var(--line);padding:10px 0} td{border:0;padding:4px 0}
+ td::before{content:attr(data-l) "：";font-weight:700;color:var(--ink)}
+}
+/* language switcher */
+nav{justify-content:flex-start}
+nav .links{margin-left:auto}
+.lang{position:relative}
+.lang-btn{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 14px;font-weight:650;font-size:15px;cursor:pointer;min-height:44px}
+.lang-btn:hover{background:var(--surface2)}
+.lang-btn svg{flex:none}
+.lang-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:230px;margin:0;padding:6px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.lang-menu[hidden]{display:none}
+.lang-menu button{display:grid;grid-template-columns:1fr 20px;column-gap:10px;align-items:center;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:8px 12px;border-radius:9px;cursor:pointer;min-height:48px;font:inherit}
+.lang-menu button:hover,.lang-menu button:focus{background:var(--surface2);outline:none}
+.lang-menu button:focus-visible{outline:3px solid var(--green);outline-offset:-3px}
+.lang-menu .ln{font-weight:700;font-size:15.5px;line-height:1.3}
+.lang-menu .ls{grid-column:1;font-size:12.5px;color:var(--muted);line-height:1.3}
+.lang-menu .ck{grid-column:2;grid-row:1/span 2;color:var(--green);visibility:hidden}
+.lang-menu [aria-checked="true"] .ck{visibility:visible}
+:lang(ko){word-break:keep-all}
+:lang(ja){font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo","Noto Sans CJK JP","Noto Sans JP",sans-serif}
+:lang(ko){font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR","Noto Sans KR",sans-serif}
+:lang(zh-Hans){font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC",sans-serif}
+:lang(zh-Hant){font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei","Noto Sans CJK TC","Noto Sans TC",sans-serif}
+@media(max-width:700px){
+ nav{gap:10px}
+ .logo{order:0}.lang{order:1}
+ nav .links{order:2;width:100%;margin-left:0}
+ .lang-name,.lang-chev{display:none}
+ .lang-btn{padding:8px 10px}
+ .lang-menu{left:0;right:auto}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav aria-label="Main" data-i18n-aria>
+  <div class="logo"><span class="logo-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/></svg></span>SyncInbox</div>
+  <div class="links">
+    <a href="#pain" data-i18n>The pain</a><a href="#how" data-i18n>How it works</a><a href="#pricing" data-i18n>Pricing</a><a href="#faq" data-i18n>FAQ</a><a href="#builder" data-i18n data-i18n-src="zh-Hant" lang="zh-Hant">製作筆記</a>
+  </div>
+  <div class="lang" id="langSwitch" hidden>
+    <button class="lang-btn" id="langBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0014.07 6H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg>
+      <span class="lang-name" id="langName">English</span>
+      <svg class="lang-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <ul class="lang-menu" id="langMenu" role="menu" aria-labelledby="langBtn" hidden></ul>
+  </div>
+</nav>
+
+<header class="hero">
+  <div>
+    <span class="eyebrow" data-i18n>For Shopify → QuickBooks / CSV sellers</span>
+    <h1 data-i18n>Your orders are playing hide-and-seek with QuickBooks. <span class="hl">We always win.</span></h1>
+    <p class="lede" data-i18n>Orders that never reached your books. Duplicates that double-counted sales. Tax that doesn't match. SyncInbox turns every failed sync into one clear inbox: what broke, why, and a one-click fix.</p>
+    <div class="cta-row">
+      <a class="btn" href="#waitlist" data-i18n>Show me my missing orders</a>
+      <a class="btn secondary" href="#demo" data-i18n>Try the live demo ↓</a>
+    </div>
+    <p class="micro" data-i18n>No new dashboard to learn. If nothing is broken, your inbox is empty — and that's the point.</p>
+    <div class="stats">
+      <div class="stat"><b>48%</b><span data-i18n>of 1–2★ Shopify app reviews cite “broken / won't connect / sync failed”*</span></div>
+      <div class="stat"><b>45 / 118</b><span data-i18n>Shopify–QuickBooks complaints were “sync stopped or orders missing”†</span></div>
+      <div class="stat"><b data-i18n>US$29/mo</b><span data-i18n>flat, per store — the going rate for sync &amp; accounting apps</span></div>
+    </div>
+  </div>
+
+  <div class="inbox" id="demo" aria-label="Interactive demo of the exception inbox" data-i18n-aria>
+    <div class="inbox-head">
+      <h2><span data-i18n>Exception inbox</span> <span class="badge" id="countBadge">7 to fix</span></h2>
+      <button class="small-btn" id="resetBtn" type="button" data-i18n>Reset demo</button>
+    </div>
+    <div class="filters" role="group" aria-label="Filter exceptions" data-i18n-aria>
+      <button class="chip" type="button" data-filter="all" aria-pressed="true" data-i18n>All</button>
+      <button class="chip" type="button" data-filter="missing" aria-pressed="false" data-i18n>Missing</button>
+      <button class="chip" type="button" data-filter="duplicate" aria-pressed="false" data-i18n>Duplicate</button>
+      <button class="chip" type="button" data-filter="tax" aria-pressed="false" data-i18n>Tax mismatch</button>
+      <button class="chip" type="button" data-filter="amount" aria-pressed="false" data-i18n>Amount off</button>
+    </div>
+    <div class="rows" id="rows"></div>
+    <div class="inbox-foot">
+      <p id="footNote">Demo data — retry or export to see how clearing works.</p>
+      <button class="small-btn primary" id="exportBtn" type="button" data-i18n>Export open items (CSV)</button>
+    </div>
+  </div>
+</header>
+
+<section id="pain">
+  <h2 data-i18n>Sellers aren't asking for another dashboard.<br>They're asking why nobody told them.</h2>
+  <p class="sub" data-i18n>Real words from Shopify App Store reviews of sync and accounting apps — the exact failures SyncInbox is built to surface the day they happen.</p>
+  <div class="quotes">
+    <figure class="quote" style="margin:0">
+      <span class="pain-label" data-i18n>Duplicate sales</span>
+      <blockquote data-i18n>“Save yourself from an accounting mess, it double records transactions.”</blockquote>
+      <figcaption data-i18n>Shopify App Store review, QuickBooks connector · <a href="https://apps.shopify.com/quickbooks/reviews?locale=zh-TW&page=2" target="_blank" rel="noopener">source</a></figcaption>
+    </figure>
+    <figure class="quote" style="margin:0">
+      <span class="pain-label" data-i18n>Silently disconnected</span>
+      <blockquote data-i18n>“It disconnected from Amazon without notifying me. Meaning that no orders were flowing causing late shipments.”</blockquote>
+      <figcaption data-i18n>Shopify App Store review, Marketplace Connect · <a href="https://apps.shopify.com/marketplace-connect/reviews?locale=zh-TW&ratings%5B%5D=1&page=18" target="_blank" rel="noopener">source</a></figcaption>
+    </figure>
+    <figure class="quote" style="margin:0">
+      <span class="pain-label" data-i18n>Wrong tax, wrong books</span>
+      <blockquote data-i18n>“It imports the wrong tax % on every order and messes up your whole accounting or profit.”</blockquote>
+      <figcaption data-i18n>Shopify App Store review, Marketplace Connect · <a href="https://apps.shopify.com/marketplace-connect/reviews?locale=zh-TW&ratings%5B%5D=1&page=18" target="_blank" rel="noopener">source</a></figcaption>
+    </figure>
+  </div>
+  <p class="micro" style="margin-top:18px" data-i18n>* Analysis of 28,144 Shopify apps / ~940k reviews from the original market scan. † Analysis of 118 Shopify–QuickBooks complaints (115 App Store + 3 Trustpilot, Nov 2026) — <a href="https://www.wield.io/guides/shopify-quickbooks-connector-2026/" target="_blank" rel="noopener">wield.io guide</a>. Inventory-side complaints follow the same pattern: oversold stock and hours spent correcting numbers after a sync glitch.</p>
+</section>
+
+<section id="how">
+  <h2 data-i18n>One pipeline. Four jobs. Nothing else.</h2>
+  <p class="sub" data-i18n>The first version does exactly one thing well: Shopify orders → accounting (QuickBooks or CSV). No inventory suite, no marketing tools, no bloat.</p>
+  <div class="steps">
+    <div class="step"><div class="num">1</div><h3 data-i18n>We watch every order</h3><p data-i18n>Each Shopify order is checked against what actually landed in your books — missing, duplicated, tax-mismatched, or amount-off.</p></div>
+    <div class="step"><div class="num">2</div><h3 data-i18n>You get one inbox</h3><p data-i18n>Failures arrive as plain-English exceptions with the reason and the suggested fix. A new problem emails you the same day, not at month-end.</p></div>
+    <div class="step"><div class="num">3</div><h3 data-i18n>One click to clear</h3><p data-i18n>Retry the sync, or export a clean CSV to post manually. Every order keeps a full sync history for your accountant.</p></div>
+  </div>
+  <div class="scope" style="margin-top:18px">
+    <div class="scope-card yes">
+      <h3 data-i18n>In the MVP</h3>
+      <ul>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n>Exception list with a reason on every failure</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n>One-click retry + CSV export for manual posting</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n>Email alert the day a new exception appears</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n>Per-order sync history your accountant can audit</span></li>
+      </ul>
+    </div>
+    <div class="scope-card no">
+      <h3 data-i18n>Deliberately not in the MVP</h3>
+      <ul>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg><span data-i18n>Inventory sync across marketplaces</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg><span data-i18n>Every accounting platform on day one</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg><span data-i18n>Charts, forecasts, and dashboards nobody asked for</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg><span data-i18n>Silent failures — that's the whole point</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <h2 data-i18n>Simple pricing, honest validation</h2>
+  <p class="sub" data-i18n>US$29/month sits inside the price band Shopify sellers already pay for sync and accounting apps. We're collecting waitlist signups first — if 10+ sellers want this, we build the MVP.</p>
+  <div class="price-grid">
+    <div class="price-card">
+      <div class="price">US$29<small data-i18n> / month, per store</small></div>
+      <ul>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n>Unlimited orders checked, every day</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n>Email alerts + one-click retry / CSV export</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n>Full sync history, kept for your accountant</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n>Billed through Shopify — no separate card setup</span></li>
+      </ul>
+      <div class="founding">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21.1l1.4-7L2 9.3l7-.8z"/></svg>
+        <div><b data-i18n>Founding price: US$19/month</b><span data-i18n>The first 20 sellers on the waitlist keep US$19/month for as long as they stay subscribed. No payment now.</span></div>
+      </div>
+    </div>
+    <div class="waitlist" id="waitlist">
+      <h3 data-i18n>Join the waitlist</h3>
+      <p data-i18n>Four quick questions. Waitlist members get first access, and the first 20 get the founding price.</p>
+      <form id="waitForm" novalidate>
+        <label class="goal-label" for="email" data-i18n>Work email</label>
+        <input type="email" id="email" name="email" placeholder="you@yourstore.com" autocomplete="email" required>
+        <label class="goal-label" for="toolSelect" data-i18n>Which accounting tool do you use?</label>
+        <select id="toolSelect" name="accounting_tool" required>
+          <option value="" data-i18n>Choose one…</option>
+          <option value="QuickBooks Online" data-i18n>QuickBooks Online</option>
+          <option value="QuickBooks Desktop" data-i18n>QuickBooks Desktop</option>
+          <option value="Xero" data-i18n>Xero</option>
+          <option value="Wave" data-i18n>Wave</option>
+          <option value="FreshBooks" data-i18n>FreshBooks</option>
+          <option value="Spreadsheet / CSV" data-i18n>Spreadsheet / CSV</option>
+          <option value="Other" data-i18n>Other</option>
+        </select>
+        <div class="goal-label" style="margin-top:-4px" data-i18n>Not on QuickBooks? Tell us anyway — the most-requested tool gets supported next.</div>
+        <label class="goal-label" for="ordersSelect" data-i18n>Orders per month</label>
+        <select id="ordersSelect" name="orders_per_month" required>
+          <option value="" data-i18n>Choose one…</option>
+          <option value="Under 100" data-i18n>Under 100</option>
+          <option value="100–500" data-i18n>100–500</option>
+          <option value="500–2,000" data-i18n>500–2,000</option>
+          <option value="2,000–10,000" data-i18n>2,000–10,000</option>
+          <option value="Over 10,000" data-i18n>Over 10,000</option>
+        </select>
+        <fieldset id="payGroup">
+          <legend data-i18n>Would you pay US$29/month for this?</legend>
+          <label class="radio"><input type="radio" name="would_pay_29" value="Yes"><span data-i18n>Yes, if it works as shown</span></label>
+          <label class="radio"><input type="radio" name="would_pay_29" value="Only if cheaper"><span data-i18n>Only if it cost less</span></label>
+          <label class="radio"><input type="radio" name="would_pay_29" value="Not sure"><span data-i18n>Not sure yet</span></label>
+        </fieldset>
+        <label class="goal-label" for="painInput" data-i18n>Biggest sync headache (optional)</label>
+        <input type="text" id="painInput" name="biggest_sync_headache" placeholder="e.g. orders missing from QuickBooks" data-i18n-ph>
+        <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+        <button class="btn" type="submit" id="submitBtn" data-i18n>Count me in</button>
+        <div class="msg" id="formMsg" role="status" aria-live="polite"></div>
+      </form>
+      <div class="goal-label" data-i18n>We start building once 10 sellers sign up. We only use your email to tell you when the MVP opens.</div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <h2 data-i18n>Questions sellers ask first</h2>
+  <p class="sub" data-i18n>Short answers. If yours isn't here, put it in the waitlist form and we'll reply.</p>
+  <div class="faq">
+    <details><summary data-i18n>Will SyncInbox change my Shopify data?</summary><p data-i18n>No. It only needs read access to your Shopify orders, so it can compare them with what reached your books. It never edits orders, products or customers.</p></details>
+    <details><summary data-i18n>Will it change anything in QuickBooks on its own?</summary><p data-i18n>No. It only writes to your accounting tool when you press Retry sync on a specific exception. Everything else is read-only checking.</p></details>
+    <details><summary data-i18n>Which accounting tools will it support?</summary><p data-i18n>The first version covers QuickBooks Online, plus CSV export for any other tool. The next integration is whichever tool waitlist sellers ask for most — tell us yours in the form.</p></details>
+    <details><summary data-i18n>When can I use it?</summary><p data-i18n>We're validating demand now. Once 10 sellers join the waitlist we start building, and waitlist members get access first, by email.</p></details>
+    <details><summary data-i18n>Can I cancel anytime?</summary><p data-i18n>Yes. Billing runs through your Shopify account, so you cancel the same way you cancel any Shopify app, with no separate contract.</p></details>
+    <details><summary data-i18n>What happens to my email?</summary><p data-i18n>We use it only to tell you when SyncInbox opens and to ask about your sync problems. We don't sell or share it, and you can ask us to delete it at any time.</p></details>
+  </div>
+</section>
+
+<section id="builder">
+  <div class="builder" lang="zh-Hant" data-i18n-scope="zh-Hant">
+    <h2 data-i18n>製作筆記（給青羽君）</h2>
+    <p data-i18n>這一頁同時是<strong>對外驗證用的 landing page</strong>（英文，給 Shopify 賣家看）和<strong>你的製作藍圖</strong>。上面 demo 的異常清單、篩選、重試、匯出 CSV 都是真的可操作，之後做 MVP 時這就是產品骨架。</p>
+
+    <h3 data-i18n>賣家抱怨挖到了什麼（真實來源）</h3>
+    <ul>
+      <li data-i18n><strong>訂單默默消失／同步停止</strong>：118 則 Shopify–QuickBooks 抱怨裡 45 則是這類，最大宗。2026 年 Intuit 換新 connector 後更嚴重（訂單卡住、重複入帳、稅碼錯誤、payout 對不上）。</li>
+      <li data-i18n><strong>重複入帳</strong>：賣家原話 “double records transactions”、“accounting mess”——文案直接用他們的詞。</li>
+      <li data-i18n><strong>斷線沒通知</strong>：“disconnected without notifying me… causing late shipments”——這正是「異常收件匣＋email 警報」的賣點。</li>
+      <li data-i18n><strong>稅額錯誤</strong>：“imports the wrong tax % on every order”——異常分類裡要有 tax mismatch。</li>
+      <li data-i18n><strong>庫存面同樣慘</strong>：同步 glitch 後花數小時修正庫存數字、超賣取消訂單。MVP 先不做庫存，但這是第二條線的機會。</li>
+      <li data-i18n>Reddit 原文這次搜尋受限、拿不到可引用的貼文，所以頁面引言全部來自 Shopify App Store 評論並附來源連結，沒有編造。之後要挖 r/shopify 原文，建議直接用關鍵字 <em>sync failed / orders not syncing / duplicate</em> 在 Reddit 內搜。</li>
+    </ul>
+
+    <h3 data-i18n>數字怎麼算</h3>
+    <div class="math">
+      <div><b data-i18n>US$29／月</b><span data-i18n>Shopify app 商店同類同步／會計工具的常見價格帶</span></div>
+      <div><b data-i18n>≈28 個付費賣家</b><span data-i18n>US$29 × 28 ≈ US$812／月，約 NT$25,000，達成年入 NT$30 萬目標</span></div>
+      <div><b data-i18n>10 個 email</b><span data-i18n>驗證門檻：先有 10 位賣家留 email，再開始寫 MVP</span></div>
+    </div>
+
+    <h3 data-i18n>MVP 製作順序</h3>
+    <table>
+      <thead><tr><th data-i18n>階段</th><th data-i18n>做什麼</th><th data-i18n>完成標準</th></tr></thead>
+      <tbody>
+        <tr><td data-l="階段" data-i18n>1. 驗證</td><td data-l="做什麼" data-i18n>把這頁丟到 r/shopify、賣家社團，收集 email</td><td data-l="完成標準" data-i18n>10+ 位賣家留 email</td></tr>
+        <tr><td data-l="階段" data-i18n>2. 骨架</td><td data-l="做什麼" data-i18n>Shopify OAuth 串接、訂單拉取、異常清單頁（就是上面 demo 的正式版）</td><td data-l="完成標準" data-i18n>能列出 missing / duplicate / tax / amount 四類異常</td></tr>
+        <tr><td data-l="階段" data-i18n>3. 處理</td><td data-l="做什麼" data-i18n>一鍵重試、CSV 匯出、同步紀錄頁</td><td data-l="完成標準" data-i18n>賣家能自己清掉一筆異常</td></tr>
+        <tr><td data-l="階段" data-i18n>4. 警報</td><td data-l="做什麼" data-i18n>新異常 email 通知（每日彙總或即時）</td><td data-l="完成標準" data-i18n>異常當天就被通知，不等月底</td></tr>
+        <tr><td data-l="階段" data-i18n>5. 上架</td><td data-l="做什麼" data-i18n>Shopify App Store 審核、訂閱計費（Shopify 代收，避開 Stripe 台灣問題）</td><td data-l="完成標準" data-i18n>通過審核、能收第一筆 US$29</td></tr>
+      </tbody>
+    </table>
+
+    <h3 data-i18n>風險提醒</h3>
+    <ul>
+      <li data-i18n><strong>App Store 審核</strong>時間不確定，排程要預留；先確認分潤比例與匯款方式。</li>
+      <li data-i18n><strong>英文客服</strong>是負評第二大原因（32%）——「回得快」可以是你的差異化，但要有心理準備。</li>
+      <li data-i18n><strong>平台依賴</strong>：Shopify 改 API 政策就要跟著改，這是做平台 app 的宿命。</li>
+      <li data-i18n><strong>收款</strong>：Stripe 不支援台灣商家，走 Shopify 代收訂閱費這條路。</li>
+    </ul>
+  </div>
+</section>
+
+<footer data-i18n>
+  SyncInbox is a validation-stage concept. Demo orders are illustrative; seller quotes link to their original reviews. Built for the 2027 商機清單 #2 — Shopify 同步異常收件匣.
+</footer>
+</div>
+
+<script src="i18n.js"></script>
+<script>
+/* Language switching. Translations live in i18n.js; text not found there stays as written. */
+var SI=(function(){
+  var D=window.SI_I18N||{languages:[{code:"en",name:"English",sub:"English"}],page:{},ui:{}};
+  var codes=D.languages.map(function(l){return l.code;});
+  var ALIAS={"en":"en","en-us":"en","en-gb":"en","zh-hant":"zh-Hant","zh-tw":"zh-Hant","zh-hk":"zh-Hant","zh-mo":"zh-Hant",
+    "zh-hans":"zh-Hans","zh-cn":"zh-Hans","zh-sg":"zh-Hans","ja":"ja","ja-jp":"ja","ko":"ko","ko-kr":"ko"};
+  function norm(c){var x=ALIAS[String(c||"").toLowerCase()];return x&&codes.indexOf(x)>-1?x:null;}
+  var cur="en",listeners=[],items=[],title=document.title;
+  function keyOf(el){return el.innerHTML.replace(/\s+/g," ").trim();}
+  function srcOf(el){var sc=el.closest("[data-i18n-scope]");return el.getAttribute("data-i18n-src")||(sc&&sc.getAttribute("data-i18n-scope"))||"en";}
+  document.querySelectorAll("[data-i18n]").forEach(function(el){items.push({el:el,html:el.innerHTML,key:keyOf(el),src:srcOf(el)});});
+  var phs=[].map.call(document.querySelectorAll("[data-i18n-ph]"),function(el){return {el:el,v:el.getAttribute("placeholder")};});
+  var arias=[].map.call(document.querySelectorAll("[data-i18n-aria]"),function(el){return {el:el,v:el.getAttribute("aria-label")};});
+  var dls=[].map.call(document.querySelectorAll("[data-i18n-scope] [data-l]"),function(el){return {el:el,v:el.getAttribute("data-l")};});
+  var scopes=[].map.call(document.querySelectorAll("[data-i18n-scope],[data-i18n-src]"),function(el){return {el:el,src:el.getAttribute("data-i18n-scope")||el.getAttribute("data-i18n-src")};});
+  // Text written in Chinese (製作筆記) stays as written in English and Traditional Chinese.
+  function lookup(map,key,src,lang){
+    if(lang===src||(src==="zh-Hant"&&lang==="en"))return null;
+    var e=map[key];return e&&e[lang]||null;
+  }
+  function t(s,vars){
+    var out=lookup(D.ui,s,"en",cur)||s;
+    if(vars)out=out.replace(/\{(\w+)\}/g,function(m,n){return n in vars?vars[n]:m;});
+    return out;
+  }
+  function apply(lang){
+    cur=lang;
+    document.documentElement.lang=lang;
+    items.forEach(function(it){var x=lookup(D.page,it.key,it.src,lang);it.el.innerHTML=x!==null?x:it.html;});
+    phs.forEach(function(p){p.el.setAttribute("placeholder",lookup(D.ui,p.v,"en",lang)||p.v);});
+    arias.forEach(function(a){a.el.setAttribute("aria-label",lookup(D.ui,a.v,"en",lang)||a.v);});
+    dls.forEach(function(d){d.el.setAttribute("data-l",lookup(D.page,d.v,"zh-Hant",lang)||d.v);});
+    scopes.forEach(function(sc){sc.el.lang=(lang==="en"||lang===sc.src)?sc.src:lang;});
+    document.title=lookup(D.ui,title,"en",lang)||title;
+    listeners.forEach(function(f){f(lang);});
+  }
+  // ---- menu ----
+  var wrap=document.getElementById("langSwitch"),btn=document.getElementById("langBtn"),menu=document.getElementById("langMenu"),nameEl=document.getElementById("langName");
+  var CHECK='<svg class="ck" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  menu.innerHTML=D.languages.map(function(l){
+    return '<li role="none"><button type="button" role="menuitemradio" tabindex="-1" data-lang="'+l.code+'" lang="'+l.code+'" aria-checked="false">'
+      +'<span class="ln">'+l.name+'</span><span class="ls" lang="en">'+l.sub+'</span>'+CHECK+'</button></li>';
+  }).join("");
+  var opts=[].slice.call(menu.querySelectorAll("[role=menuitemradio]"));
+  function sync(){
+    var l=D.languages[codes.indexOf(cur)];
+    nameEl.textContent=l.name;nameEl.lang=cur;
+    btn.setAttribute("aria-label",t("Language")+": "+l.name);
+    opts.forEach(function(o){o.setAttribute("aria-checked",o.dataset.lang===cur?"true":"false");});
+  }
+  function isOpen(){return !menu.hidden;}
+  function open(focusLast){
+    menu.hidden=false;btn.setAttribute("aria-expanded","true");
+    var i=focusLast?opts.length-1:Math.max(0,codes.indexOf(cur));opts[i].focus();
+  }
+  function close(focusBtn){menu.hidden=true;btn.setAttribute("aria-expanded","false");if(focusBtn)btn.focus();}
+  function choose(lang){
+    apply(lang);sync();
+    try{localStorage.setItem("si-lang",lang);}catch(e){}
+    try{var u=new URL(location.href);if(lang==="en")u.searchParams.delete("lang");else u.searchParams.set("lang",lang);history.replaceState(history.state,"",u);}catch(e){}
+  }
+  btn.addEventListener("click",function(){isOpen()?close(false):open(false);});
+  btn.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"||e.key==="Enter"||e.key===" "){e.preventDefault();open(false);}
+    else if(e.key==="ArrowUp"){e.preventDefault();open(true);}
+  });
+  menu.addEventListener("click",function(e){var b=e.target.closest("[data-lang]");if(!b)return;choose(b.dataset.lang);close(true);});
+  menu.addEventListener("keydown",function(e){
+    var i=opts.indexOf(document.activeElement),n=opts.length;
+    if(e.key==="ArrowDown"){e.preventDefault();opts[(i+1)%n].focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();opts[(i-1+n)%n].focus();}
+    else if(e.key==="Home"){e.preventDefault();opts[0].focus();}
+    else if(e.key==="End"){e.preventDefault();opts[n-1].focus();}
+    else if(e.key==="Escape"){e.preventDefault();close(true);}
+    else if(e.key==="Tab"){close(false);}
+  });
+  document.addEventListener("click",function(e){if(isOpen()&&!wrap.contains(e.target))close(false);});
+  // ---- start ----
+  var q=new URLSearchParams(location.search).get("lang"),stored=null;
+  try{stored=localStorage.getItem("si-lang");}catch(e){}
+  var start=norm(q)||norm(stored)||"en";
+  if(codes.length>1)wrap.hidden=false;
+  if(start!=="en")apply(start);
+  sync();
+  if(q&&norm(q)&&q!==start)choose(start); // ?lang=zh-TW → ?lang=zh-Hant
+  return {t:t,lang:function(){return cur;},onChange:function(f){listeners.push(f);}};
+})();
+var t=SI.t;
+var DEMO=[
+ {id:"#1042",type:"missing",label:"Missing from QuickBooks",cls:"red",amount:"$184.20",detail:"Paid 2 days ago · never posted · suggested fix: retry sync"},
+ {id:"#1041",type:"duplicate",label:"Duplicate sale",cls:"amber",amount:"$96.00",detail:"Posted twice after reconnect · suggested fix: void the copy"},
+ {id:"#1039",type:"tax",label:"Tax mismatch",cls:"amber",amount:"$57.35",detail:"Shopify tax $4.59 vs books $0.00 · suggested fix: check tax mapping"},
+ {id:"#1037",type:"missing",label:"Missing from QuickBooks",cls:"red",amount:"$312.80",detail:"Unpaid / COD order skipped by connector · suggested fix: export CSV"},
+ {id:"#1035",type:"amount",label:"Amount doesn't match",cls:"blue",amount:"$129.99",detail:"Discount $13.00 not carried over · suggested fix: re-post with discount"},
+ {id:"#1033",type:"duplicate",label:"Duplicate sale",cls:"amber",amount:"$74.50",detail:"Manual entry + sync both posted · suggested fix: keep the synced copy"},
+ {id:"#1031",type:"tax",label:"Tax mismatch",cls:"amber",amount:"$203.10",detail:"Wrong tax % imported · suggested fix: fix mapping, then retry"}
+];
+var state=DEMO.map(function(d){return Object.assign({},d,{done:false});});
+var filter="all";
+var rowsEl=document.getElementById("rows"),badge=document.getElementById("countBadge"),foot=document.getElementById("footNote");
+function openItems(){return state.filter(function(s){return !s.done;});}
+function render(){
+  var open=openItems().length;
+  badge.textContent=open===0?t("All clear ✓"):t("{n} to fix",{n:open});
+  badge.className="badge"+(open===0?" clear":"");
+  var visible=state.filter(function(s){return filter==="all"||s.type===filter;});
+  if(!visible.length){rowsEl.innerHTML='<div class="empty">'+t("Nothing in this category. That's what a good day looks like.")+'</div>';}
+  else{
+    rowsEl.innerHTML=visible.map(function(s){
+      var i=state.indexOf(s);
+      return '<div class="row'+(s.done?" done":"")+'"><span class="dot '+s.cls+'"></span>'
+      +'<div class="row-main"><div class="row-title">'+t("Order {id}",{id:s.id})+' · '+s.amount+'<span class="tag '+s.cls+'">'+t(s.label)+'</span></div>'
+      +'<div class="row-meta">'+t(s.detail)+'</div></div>'
+      +'<div class="row-actions">'+(s.done
+        ? '<button class="small-btn" type="button" data-undo="'+i+'">'+t("Undo")+'</button>'
+        : '<button class="small-btn primary" type="button" data-retry="'+i+'">'+t("Retry sync")+'</button><button class="small-btn" type="button" data-csv="'+i+'">'+t("Export CSV")+'</button>')
+      +'</div></div>';
+    }).join("");
+  }
+  foot.textContent=open===0?t("Inbox zero. This is the feeling we're selling."):t("Demo data — {n} open. Retry or export to see how clearing works.",{n:open});
+}
+rowsEl.addEventListener("click",function(e){
+  var t=e.target;
+  if(t.dataset.retry!==undefined&&t.dataset.retry!==""){state[+t.dataset.retry].done=true;render();}
+  else if(t.dataset.csv!==undefined&&t.dataset.csv!==""){downloadCSV([state[+t.dataset.csv]],"syncinbox-order-"+state[+t.dataset.csv].id.slice(1)+".csv");state[+t.dataset.csv].done=true;render();}
+  else if(t.dataset.undo!==undefined&&t.dataset.undo!==""){state[+t.dataset.undo].done=false;render();}
+});
+document.querySelectorAll(".chip").forEach(function(c){
+  c.addEventListener("click",function(){
+    filter=c.dataset.filter;
+    document.querySelectorAll(".chip").forEach(function(x){x.setAttribute("aria-pressed",x===c?"true":"false");});
+    render();
+  });
+});
+document.getElementById("resetBtn").addEventListener("click",function(){state.forEach(function(s){s.done=false;});render();});
+function csvCell(v){return '"'+String(v).replace(/"/g,'""')+'"';}
+function downloadCSV(items,name){
+  var lines=[[t("order"),t("amount"),t("exception"),t("detail")].map(csvCell).join(",")].concat(items.map(function(s){
+    return [s.id,s.amount,t(s.label),t(s.detail)].map(csvCell).join(",");
+  }));
+  var blob=new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},500);
+}
+document.getElementById("exportBtn").addEventListener("click",function(){
+  var open=openItems();
+  if(!open.length){foot.textContent=t("Nothing open to export — inbox is already clear.");return;}
+  downloadCSV(open,"syncinbox-open-exceptions.csv");
+});
+render();
+
+/* waitlist → Formspree (each signup is emailed to the owner) */
+var GOATCOUNTER_CODE=""; // ← paste your GoatCounter code here (the part before .goatcounter.com)
+if(GOATCOUNTER_CODE){var gc=document.createElement("script");gc.async=true;gc.src="https://gc.zgo.at/count.js";gc.setAttribute("data-goatcounter","https://"+GOATCOUNTER_CODE+".goatcounter.com/count");document.head.appendChild(gc);}
+function track(name){try{if(window.goatcounter&&window.goatcounter.count){window.goatcounter.count({path:name,title:name,event:true});}}catch(_){}}
+document.querySelectorAll('a[href="#waitlist"],a[href="#demo"]').forEach(function(a){a.addEventListener("click",function(){track("click-"+a.getAttribute("href").slice(1));});});
+var FORMSPREE_ID="xqpbbpqe"; // ← paste your Formspree form ID here, e.g. "xyzabcde"
+var form=document.getElementById("waitForm"),msg=document.getElementById("formMsg"),submitBtn=document.getElementById("submitBtn");
+var lastMsg=null; // re-shown in the new language when the language changes
+function say(ok,text,raw){lastMsg={ok:ok,text:text,raw:raw};msg.className="msg "+(ok?"ok":"err");msg.textContent=raw?text:t(text);}
+SI.onChange(function(){render();if(lastMsg)say(lastMsg.ok,lastMsg.text,lastMsg.raw);if(submitBtn.disabled)submitBtn.textContent=t("Sending…");});
+form.addEventListener("submit",function(e){
+  e.preventDefault();
+  var email=document.getElementById("email").value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say(false,"Please enter a valid email so we can reach you.");return;}
+  if(!document.getElementById("toolSelect").value){say(false,"Please choose the accounting tool you use.");document.getElementById("toolSelect").focus();return;}
+  if(!document.getElementById("ordersSelect").value){say(false,"Please choose roughly how many orders you get per month.");document.getElementById("ordersSelect").focus();return;}
+  if(!form.querySelector('input[name="would_pay_29"]:checked')){say(false,"Please tell us whether you'd pay US$29/month.");form.querySelector('input[name="would_pay_29"]').focus();return;}
+  if(!FORMSPREE_ID){say(false,"The waitlist isn't connected yet. Please check back soon.");return;}
+  var data=new FormData(form);
+  data.append("_subject","SyncInbox waitlist: "+email);
+  submitBtn.disabled=true;submitBtn.textContent=t("Sending…");
+  fetch("https://formspree.io/f/"+encodeURIComponent(FORMSPREE_ID),{method:"POST",body:data,headers:{Accept:"application/json"}})
+    .then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,j:j};});})
+    .then(function(res){
+      if(res.ok){form.reset();track("waitlist-signup");say(true,"You're in. We'll email you when the MVP opens.");}
+      else{var m=res.j&&res.j.errors&&res.j.errors.length?res.j.errors.map(function(x){return x.message;}).join(" "):t("Something went wrong. Please try again.");say(false,m,true);}
+    })
+    .catch(function(){say(false,"Couldn't reach the server. Check your connection and try again.");})
+    .then(function(){submitBtn.disabled=false;submitBtn.textContent=t("Count me in");});
+});
+</script>
+</body>
+</html>
