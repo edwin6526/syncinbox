@@ -211,3 +211,9 @@ test('embed.js is served', async () => {
   assert.equal(r.status, 200);
   assert.match(await r.text(), /idToken/);
 });
+
+test('the privacy policy is served', async () => {
+  const r = await go('/privacy');
+  assert.equal(r.status, 200);
+  assert.match(await r.text(), /Privacy Policy[\s\S]*90 days/);
+});

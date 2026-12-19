@@ -1,6 +1,6 @@
 # 隱私權政策草稿（英文，送審用）
 
-**已公開**：正式版在 `site/privacy.html`（網址 `…netlify.app/privacy`），以那份為準；這份是最初的草稿。最好還是請懂法律的人看一次。
+**已公開**：正式版在 `app/public/privacy.html`（網址 https://syncinbox.onrender.com/privacy），以那份為準；這份是最初的草稿。最好還是請懂法律的人看一次。
 
 內容是照 SyncInbox 程式**目前實際存的資料**寫的；程式改了要跟著改。
 
