@@ -144,7 +144,7 @@ test('back in the admin after approving: the subscription is recorded and the in
   const r = await go('/app?' + q({ id_token: idToken() }));
   assert.equal(r.status, 200);
   const html = await r.text();
-  assert.match(html, /<ui-nav-menu>/);
+  assert.match(html, /<s-app-nav><s-link href="\/app" rel="home">/);
   const s = app.ctx.repo.getShop(SHOP);
   assert.equal(s.billing_status, 'active');
   assert.equal(s.pending_plan, null);

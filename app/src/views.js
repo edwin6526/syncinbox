@@ -95,7 +95,7 @@ export function layout(title, body, { shop, active, flash, mock, lang = 'en', ur
     <a href="/app"${active === 'inbox' ? ' aria-current="page"' : ''}>${esc(T('Inbox'))}</a>
     <a href="/app/settings"${active === 'settings' ? ' aria-current="page"' : ''}>${esc(T('Settings'))}</a></nav>` : '';
   const flashText = flash ? (flash.key ? T(flash.key, flash.vars) : tx(lang, flash.text, typeLabel)) : '';
-  const adminNav = embedKey && shop ? `<ui-nav-menu><a href="/app" rel="home">${esc(T('Inbox'))}</a><a href="/app/settings">${esc(T('Settings'))}</a></ui-nav-menu>` : '';
+  const adminNav = embedKey && shop ? `<s-app-nav><s-link href="/app" rel="home">${esc(T('Inbox'))}</s-link><s-link href="/app/settings">${esc(T('Settings'))}</s-link></s-app-nav>` : '';
   return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8">${appBridge(embedKey)}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(T(title))} · SyncInbox</title><style>${CSS}</style><script src="/static/lang-menu.js" defer></script></head><body>${adminNav}<div class="wrap">
 <header><a class="logo" href="/app"><span class="mark">${LOGO}</span>SyncInbox</a>${nav}${shop ? `<span class="shopname">${esc(shop)}${mock ? ' · ' + esc(T('demo data')) : ''}</span>` : ''}${langMenu(lang, url)}</header>
