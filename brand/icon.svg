@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200">
+  <defs>
+    <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1200" y2="1200">
+      <stop offset="0" stop-color="#00956f"/>
+      <stop offset="1" stop-color="#006b50"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1200" fill="url(#bg)"/>
+  <!-- inbox (same glyph as the website logo), centered, 24-unit grid scaled ×27 -->
+  <g transform="translate(276 276) scale(27)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 12h-6l-2 3h-4l-2-3H2"/>
+    <path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/>
+  </g>
+  <!-- the caught exception: amber badge -->
+  <circle cx="872" cy="372" r="118" fill="#fbbf24" stroke="url(#bg)" stroke-width="36"/>
+  <rect x="860" y="306" width="24" height="88" rx="12" fill="#3a2c07"/>
+  <circle cx="872" cy="430" r="15" fill="#3a2c07"/>
+</svg>
