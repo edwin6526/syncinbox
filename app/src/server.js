@@ -394,7 +394,7 @@ export function createApp(cfg = defaultConfig) {
         repo.log(shop.shop, x.order_id, 'void', `Voided duplicate ${id}`);
         done++;
       } catch (err) {
-        repo.log(shop.shop, x.order_id, 'void-failed', `${id}: ${err.message}`);
+        repo.log(shop.shop, x.order_id, 'void-failed', `${id}: ${err.message}${err.why ? ` [${err.why}]` : ''}`);
         failed.push({ id, error: err.message });
       }
     }
@@ -634,7 +634,7 @@ export function createApp(cfg = defaultConfig) {
   on('GET', '/privacy', async (req, res) => send(res, 200, PRIVACY_HTML, { 'Cache-Control': 'public, max-age=3600' }));
   on('GET', '/terms', async (req, res) => send(res, 200, TERMS_HTML, { 'Cache-Control': 'public, max-age=3600' }));
 
-  on('GET', '/healthz', async (req, res) => { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); });
+  on('GET', '/healthz', async (req, res) => { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end(`ok ${(process.env.RENDER_GIT_COMMIT || '').slice(0, 7)}`.trim()); });
 
   // Is this request from the app inside the Shopify admin? An ID token (in ?id_token= or Authorization: Bearer)
   // proves which store; ?host= / ?embedded=1 / an iframe load say we are in the admin without proving anything yet.

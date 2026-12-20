@@ -157,11 +157,14 @@ export async function voidEntry(cfg, realm, token, entryId) {
   // A card actually charged through QuickBooks Payments: voiding the entry would also void that charge.
   // SyncInbox never touches card payments: leave it to the seller.
   const cc = rec.CreditCardPayment;
-  if (cc?.CreditChargeResponse?.Status === 'Completed' || cc?.CreditChargeResponse?.CCTransId) throw new Error(cardMsg);
+  const refuse = (why) => Object.assign(new Error(cardMsg), { why });
+  const ccState = cc ? `card block: ${Object.keys(cc).join('+') || 'empty'}, charge ${cc.CreditChargeResponse?.Status || 'none'}` : 'no card block';
+  if (cc?.CreditChargeResponse?.Status === 'Completed' || cc?.CreditChargeResponse?.CCTransId) throw refuse(`charged through QuickBooks Payments; ${ccState}`);
   try {
     await doVoid(rec);
   } catch (err) {
-    if (!/credit card amount/i.test(err.message) || !cc) throw /credit card amount/i.test(err.message) ? new Error(cardMsg) : err;
+    if (!/credit card amount/i.test(err.message)) throw err;
+    if (!cc) throw refuse(`QuickBooks refused the void; ${ccState}: ${err.message}`);
     // A card-payment block with no charge behind it (e.g. left on a copied receipt): QuickBooks won't void until
     // it's gone. Save the entry without it (full update), then void.
     console.error(`[qb void] ${entryId}: clearing an uncharged card-payment block before voiding`);
@@ -171,7 +174,7 @@ export async function voidEntry(cfg, realm, token, entryId) {
       await doVoid(rec);
     } catch (err2) {
       console.error(`[qb void] ${entryId}: ${err2.message}`);
-      throw new Error(cardMsg);
+      throw refuse(`cleared the card block, still refused; ${ccState}: ${err2.message}`);
     }
   }
 }
