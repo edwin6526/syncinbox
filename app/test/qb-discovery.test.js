@@ -82,6 +82,6 @@ test('voiding: a charged card is left alone; when QuickBooks won\'t void a copy,
     assert.match(r.posts[1].url, /operation=delete/);
     assert.deepEqual(r.posts[1].body, { Id: '147', SyncToken: '2' });
     // Both refused: guide the seller, and say why.
-    await assert.rejects(run({ Id: '147' }, [ccErr, ccErr]), (e) => /void or delete it in QuickBooks/.test(e.message) && /both void and delete/.test(e.why));
+    await assert.rejects(run({ Id: '147' }, [ccErr, ccErr]), (e) => /void or delete it in QuickBooks/i.test(e.message) && /both void and delete/.test(e.why));
   } finally { globalThis.fetch = real; }
 });
