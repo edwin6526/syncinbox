@@ -145,36 +145,35 @@ export async function createSalesReceipt(cfg, realm, token, order) {
   return `SalesReceipt:${d.SalesReceipt.Id}`;
 }
 
+// Voids an extra copy. Returns 'voided', or 'deleted' when QuickBooks won't void it (it refuses for some
+// receipts in companies with QuickBooks Payments, even ones paid in cash).
 export async function voidEntry(cfg, realm, token, entryId) {
   const [kind, id] = entryId.split(':');
   const path = KINDS[kind];
   if (!path) throw new Error(`Can't void entry ${entryId}`);
   const cardMsg = `${entryId} has a QuickBooks Payments card payment, so SyncInbox won't void it. Void or delete it in QuickBooks; the next check marks this item fixed.`;
+  const refuse = (why) => Object.assign(new Error(cardMsg), { why });
   // Always work from the entry as it is now (fresh SyncToken), never a cached copy.
   const read = async () => (await api(cfg, realm, token, 'GET', `${path}/${encodeURIComponent(id)}`))[kind];
-  const doVoid = (rec) => api(cfg, realm, token, 'POST', `${path}?operation=void`, { Id: id, SyncToken: rec.SyncToken, sparse: true });
-  let rec = await read();
-  // A card actually charged through QuickBooks Payments: voiding the entry would also void that charge.
-  // SyncInbox never touches card payments: leave it to the seller.
+  const rec = await read();
+  // A card actually charged through QuickBooks Payments: voiding or deleting the entry would touch that charge.
+  // SyncInbox never does: leave it to the seller.
   const cc = rec.CreditCardPayment;
-  const refuse = (why) => Object.assign(new Error(cardMsg), { why });
   const ccState = cc ? `card block: ${Object.keys(cc).join('+') || 'empty'}, charge ${cc.CreditChargeResponse?.Status || 'none'}` : 'no card block';
   if (cc?.CreditChargeResponse?.Status === 'Completed' || cc?.CreditChargeResponse?.CCTransId) throw refuse(`charged through QuickBooks Payments; ${ccState}`);
   try {
-    await doVoid(rec);
+    await api(cfg, realm, token, 'POST', `${path}?operation=void`, { Id: id, SyncToken: rec.SyncToken, sparse: true });
+    return 'voided';
   } catch (err) {
     if (!/credit card amount/i.test(err.message)) throw err;
-    if (!cc) throw refuse(`QuickBooks refused the void; ${ccState}: ${err.message}`);
-    // A card-payment block with no charge behind it (e.g. left on a copied receipt): QuickBooks won't void until
-    // it's gone. Save the entry without it (full update), then void.
-    console.error(`[qb void] ${entryId}: clearing an uncharged card-payment block before voiding`);
+    console.error(`[qb void] ${entryId}: QuickBooks won't void (${ccState}); deleting the copy instead`);
     try {
-      const { CreditCardPayment, ...rest } = rec;
-      rec = (await api(cfg, realm, token, 'POST', path, { ...rest, sparse: false }))[kind];
-      await doVoid(rec);
+      const now = await read();
+      await api(cfg, realm, token, 'POST', `${path}?operation=delete`, { Id: id, SyncToken: now.SyncToken });
+      return 'deleted';
     } catch (err2) {
-      console.error(`[qb void] ${entryId}: ${err2.message}`);
-      throw refuse(`cleared the card block, still refused; ${ccState}: ${err2.message}`);
+      throw Object.assign(new Error(`QuickBooks won't let SyncInbox void or delete ${entryId}. Void or delete it in QuickBooks; the next check marks this item fixed.`),
+        { why: `QuickBooks refused both void and delete; ${ccState}: ${err.message} / ${err2.message}` });
     }
   }
 }

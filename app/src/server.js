@@ -390,8 +390,8 @@ export function createApp(cfg = defaultConfig) {
     let done = 0; const failed = [];
     for (const id of entries.slice(1)) {
       try {
-        await adapters.books.voidEntry(shop, id);
-        repo.log(shop.shop, x.order_id, 'void', `Voided duplicate ${id}`);
+        const how = await adapters.books.voidEntry(shop, id);
+        repo.log(shop.shop, x.order_id, 'void', how === 'deleted' ? `Deleted duplicate ${id} (QuickBooks wouldn't void it)` : `Voided duplicate ${id}`);
         done++;
       } catch (err) {
         repo.log(shop.shop, x.order_id, 'void-failed', `${id}: ${err.message}${err.why ? ` [${err.why}]` : ''}`);
@@ -400,7 +400,7 @@ export function createApp(cfg = defaultConfig) {
     }
     if (done) await runCheck(ctx, shop.shop);
     if (failed.length) return back(res, 'err', { key: "Couldn't void {id}: {error}", vars: { id: failed.map((f) => f.id).join(', '), error: failed[0].error } });
-    back(res, 'ok', { key: done === 1 ? 'Voided {n} duplicate of order {name}.' : 'Voided {n} duplicates of order {name}.', vars: { n: done, name: x.order_name } });
+    back(res, 'ok', { key: done === 1 ? 'Removed {n} duplicate of order {name}.' : 'Removed {n} duplicates of order {name}.', vars: { n: done, name: x.order_name } });
   }));
 
   const setStatus = (status, label, resolution) => withException(async (req, res, shop, x) => {

@@ -51,7 +51,7 @@ export const mockBooks = {
       createdAt: new Date().toISOString(), totalCents: order.total_cents, taxCents: order.tax_cents });
     return id;
   },
-  voidEntry: async (shop, entryId) => { get(shop.shop).voided.add(entryId); },
+  voidEntry: async (shop, entryId) => { get(shop.shop).voided.add(entryId); return 'voided'; },
 };
 
 export const resetMock = () => store.clear();

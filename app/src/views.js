@@ -163,6 +163,7 @@ export function voidPage(x, entries, lang = 'en') {
   return `<div class="card"><div class="panel">
   <h1>${esc(T('Void the extra copies of order {name}?', { name: x.order_name }))}</h1>
   <p>${T("This order was posted {n} times. SyncInbox will keep the first entry and <strong>void</strong> the others in QuickBooks. A voided entry stays in QuickBooks with a zero amount, so your accountant can still see it, but it can't be un-voided from SyncInbox.", { n: entries.length })}</p>
+  <p class="meta">${esc(T("If QuickBooks won't void a copy (it refuses for some receipts when QuickBooks Payments is on), SyncInbox deletes that copy instead. The kept entry is never changed."))}</p>
   <table><thead><tr><th>${esc(T('Entry'))}</th><th>${esc(T('What happens'))}</th></tr></thead><tbody>
   <tr><td>${esc(keep)}</td><td>${esc(T('Kept'))}</td></tr>
   ${extra.map((e) => `<tr><td>${esc(e)}</td><td>${esc(T('Voided'))}</td></tr>`).join('')}
