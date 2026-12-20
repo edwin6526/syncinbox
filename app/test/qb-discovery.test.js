@@ -56,24 +56,36 @@ test('Retry sync posts to each company\'s own "Services" item, or its first serv
   } finally { globalThis.fetch = real; }
 });
 
-test('a duplicate with a QuickBooks Payments card payment is not voided', async () => {
+test('voiding: a charged card is left alone; a leftover card block is cleared first', async () => {
   const { voidEntry } = await import('../src/quickbooks.js');
-  const real = globalThis.fetch; const posts = [];
+  const real = globalThis.fetch;
   const c = { appUrl: 'x', qb: { environment: 'sandbox', minorVersion: 75 } };
-  const run = (receipt, voidReply) => {
+  const ccErr = () => Response.json({ Fault: { Error: [{ Detail: "You can't void this credit card amount because this transaction doesn't have an outstanding credit card amount." }] } }, { status: 400 });
+  const run = (receipt, replies) => {
+    const posts = [];
     globalThis.fetch = async (url, opts = {}) => {
       if (String(url).includes('openid')) return new Response('{}', { status: 500 });
       if ((opts.method || 'GET') === 'GET') return Response.json({ SalesReceipt: receipt });
-      posts.push(String(url));
-      return voidReply();
+      posts.push({ url: String(url), body: JSON.parse(opts.body) });
+      return replies[posts.length - 1]();
     };
-    return voidEntry(c, '1', 't', 'SalesReceipt:146');
+    return voidEntry(c, '1', 't', 'SalesReceipt:147').then(() => posts, (e) => { e.posts = posts; throw e; });
   };
   try {
-    await assert.rejects(run({ Id: '146', SyncToken: '0', CreditCardPayment: { CreditChargeInfo: {} } }, () => Response.json({})), /won't void it/);
-    assert.equal(posts.length, 0);
-    await assert.rejects(run({ Id: '146', SyncToken: '0' }, () => Response.json({ Fault: { Error: [{ Detail: "You can't void this credit card amount because this transaction doesn't have an outstanding credit card amount." }] } }, { status: 400 })), /won't void it/);
-    await run({ Id: '146', SyncToken: '0' }, () => Response.json({ SalesReceipt: { Id: '146' } }));
-    assert.equal(posts.length, 2);
+    // Charged through QuickBooks Payments: refused, nothing sent.
+    const charged = { Id: '147', SyncToken: '0', CreditCardPayment: { CreditChargeResponse: { Status: 'Completed', CCTransId: 'x' } } };
+    await assert.rejects(run(charged, []), (e) => /won't void it/.test(e.message) && e.posts.length === 0);
+    // Leftover card block (copied receipt, paid in cash): void refused → saved without the block → voided.
+    const leftover = { Id: '147', SyncToken: '0', CreditCardPayment: { CreditChargeInfo: { Type: 'Visa' } }, Line: [] };
+    const posts = await run(leftover, [ccErr, () => Response.json({ SalesReceipt: { Id: '147', SyncToken: '1' } }), () => Response.json({})]);
+    assert.equal(posts.length, 3);
+    assert.equal(posts[1].body.CreditCardPayment, undefined);
+    assert.equal(posts[1].body.sparse, false);
+    assert.match(posts[2].url, /operation=void/);
+    assert.equal(posts[2].body.SyncToken, '1');
+    // Plain receipt: one void call.
+    assert.equal((await run({ Id: '147', SyncToken: '0' }, [() => Response.json({})])).length, 1);
+    // Card error with no card block: guide the seller.
+    await assert.rejects(run({ Id: '147', SyncToken: '0' }, [ccErr]), /won't void it/);
   } finally { globalThis.fetch = real; }
 });

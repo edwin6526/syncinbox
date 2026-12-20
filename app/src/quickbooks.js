@@ -149,15 +149,29 @@ export async function voidEntry(cfg, realm, token, entryId) {
   const [kind, id] = entryId.split(':');
   const path = KINDS[kind];
   if (!path) throw new Error(`Can't void entry ${entryId}`);
-  const cur = await api(cfg, realm, token, 'GET', `${path}/${encodeURIComponent(id)}`);
-  // An entry with a card payment taken through QuickBooks Payments: voiding it would also try to void the card
-  // charge (and QuickBooks refuses when there is none). SyncInbox never touches card payments: leave it to the seller.
   const cardMsg = `${entryId} has a QuickBooks Payments card payment, so SyncInbox won't void it. Void or delete it in QuickBooks; the next check marks this item fixed.`;
-  if (cur[kind].CreditCardPayment) throw new Error(cardMsg);
+  // Always work from the entry as it is now (fresh SyncToken), never a cached copy.
+  const read = async () => (await api(cfg, realm, token, 'GET', `${path}/${encodeURIComponent(id)}`))[kind];
+  const doVoid = (rec) => api(cfg, realm, token, 'POST', `${path}?operation=void`, { Id: id, SyncToken: rec.SyncToken, sparse: true });
+  let rec = await read();
+  // A card actually charged through QuickBooks Payments: voiding the entry would also void that charge.
+  // SyncInbox never touches card payments: leave it to the seller.
+  const cc = rec.CreditCardPayment;
+  if (cc?.CreditChargeResponse?.Status === 'Completed' || cc?.CreditChargeResponse?.CCTransId) throw new Error(cardMsg);
   try {
-    await api(cfg, realm, token, 'POST', `${path}?operation=void`, { Id: id, SyncToken: cur[kind].SyncToken, sparse: true });
+    await doVoid(rec);
   } catch (err) {
-    if (/credit card amount/i.test(err.message)) throw new Error(cardMsg);
-    throw err;
+    if (!/credit card amount/i.test(err.message) || !cc) throw /credit card amount/i.test(err.message) ? new Error(cardMsg) : err;
+    // A card-payment block with no charge behind it (e.g. left on a copied receipt): QuickBooks won't void until
+    // it's gone. Save the entry without it (full update), then void.
+    console.error(`[qb void] ${entryId}: clearing an uncharged card-payment block before voiding`);
+    try {
+      const { CreditCardPayment, ...rest } = rec;
+      rec = (await api(cfg, realm, token, 'POST', path, { ...rest, sparse: false }))[kind];
+      await doVoid(rec);
+    } catch (err2) {
+      console.error(`[qb void] ${entryId}: ${err2.message}`);
+      throw new Error(cardMsg);
+    }
   }
 }
