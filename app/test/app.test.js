@@ -57,6 +57,25 @@ test('void needs a confirmation, then removes the duplicate', async () => {
   assert.equal(app.ctx.repo.getException('demo-store.myshopify.com', x.id).status, 'resolved');
 });
 
+test('one copy that can\'t be voided doesn\'t stop the others', async () => {
+  const S = 'demo-store.myshopify.com';
+  const x = app.ctx.repo.listExceptions(S, { status: 'resolved' }).find((e) => e.order_name === '#1041');
+  app.ctx.repo.db.prepare("UPDATE exceptions SET status = 'open' WHERE id = ?").run(x.id);
+  const ids = ['SalesReceipt:KEEP', 'SalesReceipt:EXTRA'];
+  // Pretend the order was posted a third time, and the middle copy has a card payment.
+  app.ctx.repo.db.prepare('UPDATE exceptions SET entry_ids = ? WHERE id = ?').run(JSON.stringify([ids[0], 'SalesReceipt:CARD', ids[1]]), x.id);
+  const books = app.ctx.adapters.books, real = books.voidEntry, tried = [];
+  books.voidEntry = async (shop, id) => { tried.push(id); if (id === 'SalesReceipt:CARD') throw new Error("SalesReceipt:CARD has a QuickBooks Payments card payment, so SyncInbox won't void it."); return real(shop, id); };
+  try {
+    const res = await post(`/app/exceptions/${x.id}/void`, 'confirm=yes');
+    assert.equal(res.status, 302);
+    assert.deepEqual(tried, ['SalesReceipt:CARD', ids[1]]);
+    const hist = await (await get(`/app/orders/${encodeURIComponent(x.order_id)}`)).text();
+    assert.match(hist, new RegExp(`Voided duplicate ${ids[1]}`));
+    assert.match(hist, /void-failed/);
+  } finally { books.voidEntry = real; }
+});
+
 test('mark fixed reopens on the next check if the books still disagree; ignore sticks', async () => {
   const tax = open().find((e) => e.order_name === '#1039');
   await post(`/app/exceptions/${tax.id}/resolve`);

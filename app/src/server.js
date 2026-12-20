@@ -386,17 +386,21 @@ export function createApp(cfg = defaultConfig) {
     const form = new URLSearchParams((await readBody(req)).toString());
     const entries = JSON.parse(x.entry_ids || '[]');
     if (form.get('confirm') !== 'yes' || x.type !== 'duplicate' || entries.length < 2) return back(res, 'err', 'Nothing was voided.');
+    // Try every extra copy: one that can't be voided doesn't stop the others.
+    let done = 0; const failed = [];
     for (const id of entries.slice(1)) {
       try {
         await adapters.books.voidEntry(shop, id);
         repo.log(shop.shop, x.order_id, 'void', `Voided duplicate ${id}`);
+        done++;
       } catch (err) {
         repo.log(shop.shop, x.order_id, 'void-failed', `${id}: ${err.message}`);
-        return back(res, 'err', { key: "Couldn't void {id}: {error}", vars: { id, error: err.message } });
+        failed.push({ id, error: err.message });
       }
     }
-    await runCheck(ctx, shop.shop);
-    back(res, 'ok', { key: entries.length - 1 === 1 ? 'Voided {n} duplicate of order {name}.' : 'Voided {n} duplicates of order {name}.', vars: { n: entries.length - 1, name: x.order_name } });
+    if (done) await runCheck(ctx, shop.shop);
+    if (failed.length) return back(res, 'err', { key: "Couldn't void {id}: {error}", vars: { id: failed.map((f) => f.id).join(', '), error: failed[0].error } });
+    back(res, 'ok', { key: done === 1 ? 'Voided {n} duplicate of order {name}.' : 'Voided {n} duplicates of order {name}.', vars: { n: done, name: x.order_name } });
   }));
 
   const setStatus = (status, label, resolution) => withException(async (req, res, shop, x) => {
