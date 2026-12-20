@@ -150,6 +150,14 @@ export async function voidEntry(cfg, realm, token, entryId) {
   const path = KINDS[kind];
   if (!path) throw new Error(`Can't void entry ${entryId}`);
   const cur = await api(cfg, realm, token, 'GET', `${path}/${encodeURIComponent(id)}`);
-  const syncToken = cur[kind].SyncToken;
-  await api(cfg, realm, token, 'POST', `${path}?operation=void`, { Id: id, SyncToken: syncToken, sparse: true });
+  // An entry with a card payment taken through QuickBooks Payments: voiding it would also try to void the card
+  // charge (and QuickBooks refuses when there is none). SyncInbox never touches card payments: leave it to the seller.
+  const cardMsg = `${entryId} has a QuickBooks Payments card payment, so SyncInbox won't void it. Void or delete it in QuickBooks; the next check marks this item fixed.`;
+  if (cur[kind].CreditCardPayment) throw new Error(cardMsg);
+  try {
+    await api(cfg, realm, token, 'POST', `${path}?operation=void`, { Id: id, SyncToken: cur[kind].SyncToken, sparse: true });
+  } catch (err) {
+    if (/credit card amount/i.test(err.message)) throw new Error(cardMsg);
+    throw err;
+  }
 }

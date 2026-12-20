@@ -55,3 +55,25 @@ test('Retry sync posts to each company\'s own "Services" item, or its first serv
     assert.deepEqual(posted, [['A', '7'], ['B', '42']]);
   } finally { globalThis.fetch = real; }
 });
+
+test('a duplicate with a QuickBooks Payments card payment is not voided', async () => {
+  const { voidEntry } = await import('../src/quickbooks.js');
+  const real = globalThis.fetch; const posts = [];
+  const c = { appUrl: 'x', qb: { environment: 'sandbox', minorVersion: 75 } };
+  const run = (receipt, voidReply) => {
+    globalThis.fetch = async (url, opts = {}) => {
+      if (String(url).includes('openid')) return new Response('{}', { status: 500 });
+      if ((opts.method || 'GET') === 'GET') return Response.json({ SalesReceipt: receipt });
+      posts.push(String(url));
+      return voidReply();
+    };
+    return voidEntry(c, '1', 't', 'SalesReceipt:146');
+  };
+  try {
+    await assert.rejects(run({ Id: '146', SyncToken: '0', CreditCardPayment: { CreditChargeInfo: {} } }, () => Response.json({})), /won't void it/);
+    assert.equal(posts.length, 0);
+    await assert.rejects(run({ Id: '146', SyncToken: '0' }, () => Response.json({ Fault: { Error: [{ Detail: "You can't void this credit card amount because this transaction doesn't have an outstanding credit card amount." }] } }, { status: 400 })), /won't void it/);
+    await run({ Id: '146', SyncToken: '0' }, () => Response.json({ SalesReceipt: { Id: '146' } }));
+    assert.equal(posts.length, 2);
+  } finally { globalThis.fetch = real; }
+});
