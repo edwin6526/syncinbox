@@ -72,6 +72,11 @@ export async function runCheck(ctx, shopName) {
 
   repo.upsertOrders(shop.shop, orders);
   // Development stores (app reviewers, trying the app out) only have test orders: check those too, and sooner.
+  // Stores installed before this was recorded are looked up once.
+  if (!shop.dev_checked && adapters.shopify.isDevStore) {
+    const d = await adapters.shopify.isDevStore(shop).catch(() => null);
+    if (d !== null) { shop.dev_store = d ? 1 : 0; repo.updateShop(shop.shop, { dev_store: shop.dev_store, dev_checked: 1 }); }
+  }
   const dev = !!shop.dev_store;
   const findings = reconcile(orders, entries, { graceMinutes: dev ? cfg.checks.devGraceMinutes : cfg.checks.graceMinutes, match: cfg.qb.match, includeTest: dev });
   const { opened, resolved } = applyFindings(repo, shop.shop, findings, new Set(orders.map((o) => o.id)));

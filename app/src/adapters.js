@@ -44,6 +44,7 @@ export function makeAdapters(cfg, repo) {
     shopToken,
     shopify: {
       fetchOrders: async (shop, sinceIso) => shopify.fetchOrders(cfg, shop.shop, await shopToken(shop), sinceIso),
+      isDevStore: async (shop) => shopify.isDevStore(cfg, shop.shop, await shopToken(shop)),
     },
     books: {
       connected: (shop) => !!shop.qb_refresh_token,

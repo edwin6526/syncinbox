@@ -103,7 +103,7 @@ export function openRepo(dataDir, secret) {
   const have = new Set(db.prepare('PRAGMA table_info(shops)').all().map((c) => c.name));
   for (const [col, def] of [['lang', "TEXT NOT NULL DEFAULT 'en'"], ['referral_code', 'TEXT'], ['referred_by', 'TEXT'], ['plan', 'TEXT'],
     ['pending_plan', 'TEXT'], ['pending_referred_by', 'TEXT'], ['billing_started_at', 'TEXT'],
-    ['shop_refresh_token', 'TEXT'], ['shop_expires_at', 'INTEGER'], ['shop_refresh_expires_at', 'INTEGER'], ['dev_store', 'INTEGER NOT NULL DEFAULT 0']]) {
+    ['shop_refresh_token', 'TEXT'], ['shop_expires_at', 'INTEGER'], ['shop_refresh_expires_at', 'INTEGER'], ['dev_store', 'INTEGER NOT NULL DEFAULT 0'], ['dev_checked', 'INTEGER NOT NULL DEFAULT 0']]) {
     if (!have.has(col)) db.exec(`ALTER TABLE shops ADD COLUMN ${col} ${def}`);
   }
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS shops_referral_code ON shops (referral_code)');

@@ -38,6 +38,7 @@ const get = (shop) => {
 
 export const mockShopify = {
   fetchOrders: async (shop) => structuredClone(get(shop.shop).orders),
+  isDevStore: async () => false,
 };
 
 export const mockBooks = {
