@@ -106,26 +106,27 @@ sync errors
 送審時 Shopify 會要你填測試說明。**登入資訊不要寫在這份檔案裡**，直接貼在 Partner Dashboard 的欄位。
 
 ```
-SyncInbox compares Shopify orders with QuickBooks Online and lists the ones that don't match.
+SyncInbox compares Shopify orders with QuickBooks Online and lists the ones that don't match: missing, duplicate, wrong tax or wrong total.
 
-QuickBooks production access is still under review by Intuit, so this build connects to a QuickBooks sandbox company. Please use the sandbox login below.
+For review, the app is connected to a QuickBooks Online sandbox company (production keys are switched on after approval). Please use the sandbox login in the fields above.
 
 Steps:
-1. Install SyncInbox. It opens inside the Shopify admin. Approve the test subscription (development stores are not charged).
-2. Click Settings, then "Connect QuickBooks", and sign in with the sandbox login:
-   Email: [sandbox login email]
-   Password: [sandbox password]
-3. Back in the app, click "Check now". Orders created in the last 2 hours are held back on purpose (a connector may still be posting them), so the review store already has older test orders.
-4. The inbox lists the orders that don't match QuickBooks: missing, duplicate, tax or amount. Click "Retry sync" on a missing order or "Void extra copy" on a duplicate; it moves to Resolved after the next check.
-5. Settings lets you switch email alerts between instant and daily.
+1. Install SyncInbox. It opens inside the Shopify admin. Approve the subscription; development stores get a test charge only.
+2. Open Settings and click "Connect QuickBooks". Sign in with the sandbox login and choose the sandbox company.
+3. Create a test order in your store (any product, mark it paid). On development stores, orders are checked after 5 minutes (120 minutes on live stores, so a sync connector has time to post them).
+4. After 5 minutes, click "Check now" in the Inbox. The order is listed as "Missing from books" because nothing posted it to QuickBooks.
+5. Click "Retry sync". The sale is posted to the sandbox company, and the next check moves it to Resolved. History shows each step; Export CSV downloads the list.
+6. In Settings, set "Send alerts to" and choose instant or daily email alerts. Instant alerts arrive when a check finds a new problem.
 
-SyncInbox only reads orders (read_orders scope) and never changes them. Uninstalling removes the stored data.
+Duplicate entries (the same order posted twice) are shown in the screencast: SyncInbox previews which copy is kept, then voids the extra one (or deletes it if QuickBooks won't void it).
+
+SyncInbox only reads orders (read_orders scope) and never changes them. Uninstalling removes the store's data.
 Support: cyanfeather930329@gmail.com
 ```
 
 送出前要準備：
-1. 在 Intuit 的 **sandbox 公司**建一個審核專用的登入，把帳密填進上面的 `[ ]`（只貼在 Shopify 後台，不要傳給我）。
-2. 在 syncinbox-test 商店留 3–4 張**超過 2 小時**的測試訂單，並在 sandbox 公司做出：一張沒記帳、一張記了兩次、一張稅不對。
+1. 建一個審核專用的 Intuit 登入（能進 sandbox 公司），帳密只填在 Shopify 送審頁的「測試帳號」欄位，不要傳給我。
+2. 審核員會在自己的開發商店下訂單，開發商店 5 分鐘後就會被檢查，不用事先準備舊訂單。
 
 ---
 
