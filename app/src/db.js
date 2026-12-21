@@ -103,7 +103,7 @@ export function openRepo(dataDir, secret) {
   const have = new Set(db.prepare('PRAGMA table_info(shops)').all().map((c) => c.name));
   for (const [col, def] of [['lang', "TEXT NOT NULL DEFAULT 'en'"], ['referral_code', 'TEXT'], ['referred_by', 'TEXT'], ['plan', 'TEXT'],
     ['pending_plan', 'TEXT'], ['pending_referred_by', 'TEXT'], ['billing_started_at', 'TEXT'],
-    ['shop_refresh_token', 'TEXT'], ['shop_expires_at', 'INTEGER'], ['shop_refresh_expires_at', 'INTEGER'], ['dev_store', 'INTEGER NOT NULL DEFAULT 0'], ['dev_checked', 'INTEGER NOT NULL DEFAULT 0']]) {
+    ['shop_refresh_token', 'TEXT'], ['shop_expires_at', 'INTEGER'], ['shop_refresh_expires_at', 'INTEGER'], ['dev_store', 'INTEGER NOT NULL DEFAULT 0'], ['dev_checked', 'INTEGER NOT NULL DEFAULT 0'], ['uninstalled_at', 'TEXT']]) {
     if (!have.has(col)) db.exec(`ALTER TABLE shops ADD COLUMN ${col} ${def}`);
   }
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS shops_referral_code ON shops (referral_code)');
@@ -141,6 +141,12 @@ export function openRepo(dataDir, secret) {
         orders: q(`DELETE FROM orders WHERE created_at < ? AND (shop, order_id) NOT IN (${open})`).run(cutoffIso).changes,
       };
       return r;
+    },
+    // Stores uninstalled before the cutoff whose shop/redact never came: erase them (returns how many).
+    purgeUninstalled(cutoffIso) {
+      const gone = q("SELECT shop FROM shops WHERE status = 'uninstalled' AND uninstalled_at IS NOT NULL AND uninstalled_at < ?").all(cutoffIso);
+      for (const { shop } of gone) this.deleteShopData(shop);
+      return gone.length;
     },
     deleteShopData(shop) {
       for (const t of ['history', 'exceptions', 'orders', 'shops']) q(`DELETE FROM ${t} WHERE shop = ?`).run(shop);

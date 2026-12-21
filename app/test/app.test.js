@@ -90,7 +90,10 @@ test('mark fixed reopens on the next check if the books still disagree; ignore s
 test('CSV export has a header row and one row per open item, formulas neutralised', async () => {
   const res = await get('/app/export.csv');
   assert.equal(res.headers.get('content-type'), 'text/csv; charset=utf-8');
-  const lines = (await res.text()).trim().split('\r\n');
+  assert.match(res.headers.get('content-disposition'), /^attachment; filename="syncinbox-open-exceptions\.csv"$/); // a real file download
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  assert.deepEqual([...bytes.slice(0, 3)], [0xef, 0xbb, 0xbf]); // UTF-8 BOM so Excel reads CJK text
+  const lines = new TextDecoder().decode(bytes).trim().split('\r\n');
   assert.match(lines[0], /^"order","order_date",.*"exception"/);
   assert.equal(lines.length - 1, open().length);
 });
@@ -128,6 +131,22 @@ test('webhooks: bad signature refused; shop/redact erases the shop', async () =>
   assert.equal((await fetch(base + '/webhooks', { method: 'POST', body, headers: hdr(hmacB64(SECRET, body)) })).status, 200);
   assert.equal(app.ctx.repo.getShop('demo-store.myshopify.com'), undefined);
   assert.equal(open().length, 0);
+});
+
+test('webhooks: app/uninstalled clears tokens and stamps the uninstall time; customer privacy topics answer 200', async () => {
+  const S = 'bye-store.myshopify.com';
+  app.ctx.repo.upsertShop(S, { access_token: 'tok', status: 'active' });
+  const send = (topic, shop = S) => { const body = JSON.stringify({ shop_domain: shop }); return fetch(base + '/webhooks', { method: 'POST', body,
+    headers: { 'X-Shopify-Hmac-Sha256': hmacB64(SECRET, body), 'X-Shopify-Topic': topic, 'X-Shopify-Shop-Domain': shop } }); };
+  assert.equal((await send('app/uninstalled')).status, 200);
+  const row = app.ctx.repo.db.prepare('SELECT status, access_token, uninstalled_at FROM shops WHERE shop = ?').get(S);
+  assert.equal(row.status, 'uninstalled');
+  assert.equal(row.access_token, null);
+  assert.ok(Date.now() - Date.parse(row.uninstalled_at) < 60_000);
+  assert.equal((await send('customers/data_request')).status, 200);
+  assert.equal((await send('customers/redact')).status, 200);
+  assert.equal((await send('shop/redact')).status, 200);
+  assert.equal(app.ctx.repo.getShop(S), undefined);
 });
 
 test('HTML escapes stored values', async () => {

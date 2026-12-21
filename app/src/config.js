@@ -67,6 +67,16 @@ export const config = {
   },
 };
 
+// Not fatal, but the app can't do its job properly. Logged once at start-up.
+export function configWarnings(c = config) {
+  const w = [];
+  if (c.mock) return w;
+  if (!c.email.resendKey) w.push('RESEND_API_KEY is not set: alert emails are only saved on the server, never sent');
+  else if (/@example\.com>?$/i.test(c.email.from)) w.push('EMAIL_FROM is still the example address: set it to an address on your Resend-verified domain');
+  if (c.billing.test) w.push('BILLING_TEST is on: every subscription is a test charge. Set BILLING_TEST=0 for the live app');
+  return w;
+}
+
 export function configProblems(c = config) {
   const p = [];
   if (c.sessionSecret.length < 32) p.push('SESSION_SECRET must be at least 32 characters');

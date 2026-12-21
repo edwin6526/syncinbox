@@ -43,7 +43,7 @@ async function connectionProblem(ctx, shop, problem) {
   const { repo, cfg } = ctx;
   repo.updateShop(shop.shop, { connection_error: problem, last_check_at: nowIso() });
   if (!shop.connection_alerted) {
-    await sendEmail(cfg, { to: shop.alert_email, ...connectionEmail(cfg, shop, problem) }).catch(() => {});
+    await sendEmail(cfg, { to: shop.alert_email, ...connectionEmail(cfg, shop, problem) }).catch((e) => console.error(`[email] connection notice failed for ${shop.shop}:`, e.message));
     repo.updateShop(shop.shop, { connection_alerted: 1 });
   }
   return { error: problem };
@@ -105,10 +105,13 @@ export async function sendNewExceptions(ctx, shop, { instant = false } = {}) {
 // Called every minute: due checks, and the daily digest at DIGEST_HOUR_UTC.
 // Order data is kept for RETENTION_DAYS (see the privacy policy), then deleted.
 export const RETENTION_DAYS = 90;
+export const UNINSTALL_ERASE_DAYS = 30;
 let lastPrune = 0;
 export function prune(ctx, now = new Date()) {
   const r = ctx.repo.pruneOld(new Date(now - RETENTION_DAYS * 86400_000).toISOString());
-  if (r.orders || r.exceptions || r.history) console.log('[prune]', JSON.stringify(r));
+  // Safety net: Shopify sends shop/redact 48 hours after an uninstall. If it never arrived, erase the store after 30 days.
+  r.uninstalled = ctx.repo.purgeUninstalled(new Date(now - UNINSTALL_ERASE_DAYS * 86400_000).toISOString());
+  if (r.orders || r.exceptions || r.history || r.uninstalled) console.log('[prune]', JSON.stringify(r));
   return r;
 }
 

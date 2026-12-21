@@ -3,7 +3,7 @@ import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { config as defaultConfig, configProblems } from './config.js';
+import { config as defaultConfig, configProblems, configWarnings } from './config.js';
 import { openRepo } from './db.js';
 import { makeAdapters } from './adapters.js';
 import { runCheck, tick } from './sync.js';
@@ -449,7 +449,7 @@ export function createApp(cfg = defaultConfig) {
     const now = currentPlan(b), next = decidePlan(repo, cfg, b);
     if (next.price >= now.price) return;
     repo.log(b.shop, '-', 'price-drop-offered', `${now.price} → ${next.price}`);
-    if (b.alert_email) await sendEmail(cfg, { to: b.alert_email, ...referrerEmail(cfg, b, { code, from: now.price, to: next.price }) }).catch(() => {});
+    if (b.alert_email) await sendEmail(cfg, { to: b.alert_email, ...referrerEmail(cfg, b, { code, from: now.price, to: next.price }) }).catch((e) => console.error('[email] referrer notice failed:', e.message));
   }
   // A lower price the store now qualifies for (e.g. someone used its code), or null.
   function betterPlan(shop) {
@@ -611,7 +611,7 @@ export function createApp(cfg = defaultConfig) {
     const shop = req.headers['x-shopify-shop-domain'];
     if (shopify.isValidShop(shop)) {
       if (topic === 'app/uninstalled') {
-        repo.updateShop(shop, { status: 'uninstalled', access_token: null, shop_refresh_token: null, shop_expires_at: null, billing_status: 'cancelled' });
+        repo.updateShop(shop, { status: 'uninstalled', access_token: null, shop_refresh_token: null, shop_expires_at: null, billing_status: 'cancelled', uninstalled_at: new Date().toISOString() });
       } else if (topic === 'shop/redact') {
         repo.deleteShopData(shop);
       }
@@ -684,6 +684,7 @@ export function createApp(cfg = defaultConfig) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const problems = configProblems();
   if (problems.length && !defaultConfig.mock) console.warn('Setup incomplete:\n - ' + problems.join('\n - '));
+  for (const w of configWarnings()) console.warn('[config] ' + w);
   const app = createApp();
   app.server.listen(defaultConfig.port, () => {
     console.log(`SyncInbox ${defaultConfig.mock ? '(demo data) ' : ''}running at ${defaultConfig.appUrl}`);

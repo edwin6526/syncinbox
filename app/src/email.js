@@ -14,9 +14,14 @@ export async function sendEmail(cfg, { to, subject, text }) {
       headers: { Authorization: `Bearer ${cfg.email.resendKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: cfg.email.from, to: [to], subject, text }),
     });
-    if (!res.ok) throw new Error(`Email send failed (${res.status})`);
+    if (!res.ok) {
+      const why = (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200); // Resend's reason; it never holds the key
+      throw new Error(`Email send failed (${res.status})${why ? ': ' + why : ''}`);
+    }
     return { sent: true };
   }
+  // No key: the email is only saved on the server. Say so in the log every time, so it is never missed.
+  console.warn(`[email] RESEND_API_KEY is not set, so this email was NOT sent (saved to the outbox folder): "${subject}"`);
   const dir = path.join(cfg.dataDir, 'outbox');
   mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${new Date().toISOString().replace(/[:.]/g, '-')}-${Math.random().toString(36).slice(2, 7)}.txt`);
